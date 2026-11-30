@@ -14,7 +14,6 @@ import 'package:PiliPlus/pages/download/download/controller.dart';
 import 'package:PiliPlus/pages/download/download/widgets/page.dart';
 import 'package:PiliPlus/pages/download/download_action_mixin.dart';
 import 'package:PiliPlus/services/download/download_service.dart';
-import 'package:PiliPlus/utils/extension/iterable_ext.dart';
 import 'package:PiliPlus/utils/grid.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:collection/collection.dart';
@@ -100,44 +99,8 @@ class _DownloadPagePageState extends State<DownloadPagePage>
   }
 
   @override
-  Future<bool> onUpdate(
-    Future<bool> Function(BiliDownloadEntryInfo e) toElement,
-  ) async {
-    if (checkUpdateCount(checkedCount)) return false;
-
-    bool dismiss = false;
-    SmartDialog.showLoading(
-      onDismiss: () {
-        dismiss = true;
-        handleSelect();
-      },
-    );
-
-    bool isSuccess = true;
-    for (final chunk in allChecked.mapChunked(
-      kUpdateConcurrency,
-      (page) async {
-        bool isSuccess = true;
-        for (final chunk in page.entries.mapChunked(
-          kUpdateConcurrency,
-          toElement,
-        )) {
-          final res = await Future.wait(chunk);
-          if (res.any((e) => !e)) isSuccess = false;
-          if (dismiss) break;
-        }
-        return isSuccess;
-      },
-    )) {
-      final res = await Future.wait(chunk);
-      if (res.any((e) => !e)) isSuccess = false;
-      if (dismiss) break;
-    }
-
-    toastUpdateResult(dismiss, isSuccess);
-
-    return isSuccess;
-  }
+  Future<bool> updateSelected(DownloadUpdateBatch batch) =>
+      batch.pages(allChecked);
 
   @override
   Widget build(BuildContext context) {
@@ -209,11 +172,7 @@ class _DownloadPagePageState extends State<DownloadPagePage>
                           pageInfo: page,
                           enableMultiSelect: enableMultiSelect,
                           progress: widget.progress,
-                          updatePageDm: updatePageDm,
-                          updatePageSeg: updatePageSeg,
-                          updatePageVolume: updatePageVolume,
-                          updatePagePlayInfo: updatePagePlayInfo,
-                          updatePageSeasonInfo: updatePageSeasonInfo,
+                          onUpdate: (action) => updatePageAction(page, action),
                         );
                       },
                       itemCount: _pages.length,

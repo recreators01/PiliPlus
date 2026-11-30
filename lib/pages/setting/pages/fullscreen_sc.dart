@@ -1,4 +1,3 @@
-import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:PiliPlus/common/widgets/custom_icon.dart';
@@ -8,7 +7,6 @@ import 'package:PiliPlus/models_new/live/live_superchat/item.dart';
 import 'package:PiliPlus/pages/live_room/superchat/superchat_card.dart';
 import 'package:PiliPlus/plugin/pl_player/utils/fullscreen.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
@@ -35,21 +33,15 @@ class _FullScreenScState extends State<FullScreenSc> {
   @override
   void initState() {
     super.initState();
-    if (Platform.isAndroid) {
-      landscapeLeftMode();
-    } else if (Platform.isIOS) {
-      landscapeRightMode();
-    }
+    landscapeLeftMode();
   }
 
   @override
   void dispose() {
-    if (PlatformUtils.isMobile) {
-      if (Pref.horizontalScreen) {
-        fullMode();
-      } else {
-        portraitUpMode();
-      }
+    if (Pref.horizontalScreen) {
+      fullMode();
+    } else {
+      portraitUpMode();
     }
     super.dispose();
   }

@@ -185,7 +185,7 @@ class BiliDocumentsProvider : DocumentsProvider() {
         val superResult = super.call(method, arg, extras)
         if (superResult != null || !method.startsWith("mt:") || extras == null)
             return superResult
-        val documentId = extras.parcelable<Uri>("uri")?.let {
+        val documentId = extras.getParcelable("uri", Uri::class.java)?.let {
             DocumentsContract.getDocumentId(it)
         } ?: return Bundle().apply {
             putBoolean("result", false)

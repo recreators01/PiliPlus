@@ -4,7 +4,6 @@ import 'package:PiliPlus/common/widgets/appbar/appbar.dart';
 import 'package:PiliPlus/common/widgets/flutter/pop_scope.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
 import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
-import 'package:PiliPlus/models_new/download/bili_download_entry_info.dart';
 import 'package:PiliPlus/models_new/download/download_info.dart';
 import 'package:PiliPlus/pages/common/multi_select/base.dart';
 import 'package:PiliPlus/pages/download/detail/widgets/item.dart';
@@ -14,11 +13,9 @@ import 'package:PiliPlus/pages/download/download/widgets/season.dart';
 import 'package:PiliPlus/pages/download/download_action_mixin.dart';
 import 'package:PiliPlus/pages/download/search/view.dart';
 import 'package:PiliPlus/services/download/download_service.dart';
-import 'package:PiliPlus/utils/extension/iterable_ext.dart';
 import 'package:PiliPlus/utils/grid.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:collection/collection.dart';
-import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart'
     hide SliverGridDelegateWithMaxCrossAxisExtent;
@@ -48,114 +45,19 @@ class _DownloadPageState extends State<DownloadPage>
   }
 
   @override
-  Future<bool> onUpdate(
-    Future<bool> Function(BiliDownloadEntryInfo e) toElement,
-  ) async {
-    if (checkUpdateCount(_controller.checkedCount)) return false;
+  Future<bool> updateSelected(DownloadUpdateBatch batch) =>
+      batch.seasons(_controller.allChecked);
 
-    bool dismiss = false;
-    SmartDialog.showLoading(
-      onDismiss: () {
-        dismiss = true;
-        _controller.handleSelect();
-      },
-    );
-
-    bool isSuccess = true;
-    for (final chunk in _controller.allChecked.mapChunked(
-      kUpdateConcurrency,
-      (season) async {
-        bool isSuccess = true;
-        for (final chunk in season.pages.mapChunked(
-          kUpdateConcurrency,
-          (page) async {
-            bool isSuccess = true;
-            for (final chunk in page.entries.mapChunked(
-              kUpdateConcurrency,
-              toElement,
-            )) {
-              final res = await Future.wait(chunk);
-              if (res.any((e) => !e)) isSuccess = false;
-              if (dismiss) break;
-            }
-            return isSuccess;
-          },
-        )) {
-          final res = await Future.wait(chunk);
-          if (res.any((e) => !e)) isSuccess = false;
-          if (dismiss) break;
-        }
-        return isSuccess;
-      },
-    )) {
-      final res = await Future.wait(chunk);
-      if (res.any((e) => !e)) isSuccess = false;
-      if (dismiss) break;
-    }
-
-    toastUpdateResult(dismiss, isSuccess);
-
-    return isSuccess;
-  }
-
-  Future<void> _updateSeasonDm(DownloadSeasonInfo seasonInfo) => _updateSeason(
-    seasonInfo,
-    (e) => downloadService.downloadDanmaku(entry: e, isUpdate: true),
-  );
-
-  Future<void> _updateSeasonSeg(DownloadSeasonInfo seasonInfo) =>
-      _updateSeason(seasonInfo, downloadService.updateSegments);
-
-  Future<void> _updateSeasonVolume(DownloadSeasonInfo seasonInfo) =>
-      _updateSeason(seasonInfo, downloadService.updateVolume);
-
-  Future<void> _updateSeasonPlayInfo(DownloadSeasonInfo seasonInfo) =>
-      _updateSeason(seasonInfo, downloadService.updatePlayInfo);
-
-  Future<void> _updateSeasonSeasonInfo(DownloadSeasonInfo seasonInfo) =>
-      _updateSeason(
-        seasonInfo,
-        downloadService.updateSeasonInfo,
-      ).then(downloadService.refreshIfUpdated);
-
-  Future<bool> _updateSeason(
+  Future<void> _updateSeason(
     DownloadSeasonInfo seasonInfo,
-    Future<bool> Function(BiliDownloadEntryInfo e) toElement,
+    DownloadUpdateAction action,
   ) async {
-    if (checkUpdateCount(
-      seasonInfo.pages.fold(0, (a, b) => a + b.entries.length),
-    )) {
-      return false;
-    }
-
-    bool dismiss = false;
-    SmartDialog.showLoading(onDismiss: () => dismiss = true);
-
-    bool isSuccess = true;
-
-    for (final chunk in seasonInfo.pages.mapChunked(
-      kUpdateConcurrency,
-      (page) async {
-        bool isSuccess = true;
-        for (final chunk in page.entries.mapChunked(
-          kUpdateConcurrency,
-          toElement,
-        )) {
-          final res = await Future.wait(chunk);
-          if (res.any((e) => !e)) isSuccess = false;
-          if (dismiss) break;
-        }
-        return isSuccess;
-      },
-    )) {
-      final res = await Future.wait(chunk);
-      if (res.any((e) => !e)) isSuccess = false;
-      if (dismiss) break;
-    }
-
-    toastUpdateResult(dismiss, isSuccess);
-
-    return isSuccess;
+    final success = await DownloadUpdateBatch.run(
+      seasonInfo.pages.fold(0, (count, page) => count + page.entries.length),
+      (entry) => action.updateEntry(downloadService, entry),
+      (batch) => batch.pages(seasonInfo.pages),
+    );
+    if (action == .seasonInfo) downloadService.refreshIfUpdated(success);
   }
 
   @override
@@ -271,11 +173,8 @@ class _DownloadPageState extends State<DownloadPage>
                                 season: season,
                                 enableMultiSelect: enableMultiSelect,
                                 progress: _progress,
-                                updateSeasonDm: _updateSeasonDm,
-                                updateSeasonSeg: _updateSeasonSeg,
-                                updateSeasonVolume: _updateSeasonVolume,
-                                updateSeasonPlayInfo: _updateSeasonPlayInfo,
-                                updateSeasonSeasonInfo: _updateSeasonSeasonInfo,
+                                onUpdate: (action) =>
+                                    _updateSeason(season, action),
                               );
                             }
 
@@ -309,11 +208,8 @@ class _DownloadPageState extends State<DownloadPage>
                               pageInfo: page,
                               enableMultiSelect: enableMultiSelect,
                               progress: _progress,
-                              updatePageDm: updatePageDm,
-                              updatePageSeg: updatePageSeg,
-                              updatePageVolume: updatePageVolume,
-                              updatePagePlayInfo: updatePagePlayInfo,
-                              updatePageSeasonInfo: updatePageSeasonInfo,
+                              onUpdate: (action) =>
+                                  updatePageAction(page, action),
                             );
                           },
                           itemCount: _controller.seasons.length,

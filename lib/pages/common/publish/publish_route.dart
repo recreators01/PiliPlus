@@ -1,4 +1,3 @@
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PublishRoute<T> extends PopupRoute<T> {
@@ -11,10 +10,7 @@ class PublishRoute<T> extends PopupRoute<T> {
     this._transitionBuilder,
     super.settings,
   }) : transitionDuration =
-           transitionDuration ??
-           (PlatformUtils.isDesktop
-               ? const Duration(milliseconds: 400)
-               : const Duration(milliseconds: 500));
+           transitionDuration ?? const Duration(milliseconds: 500);
 
   final RoutePageBuilder pageBuilder;
 

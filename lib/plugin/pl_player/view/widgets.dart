@@ -51,11 +51,8 @@ Widget buildDmChart(
   );
 }
 
-const _kBarMargin = 20.0;
-
 Widget buildSeekPreviewWidget(
   PlPlayerController plPlayerController,
-  double maxWidth,
   double maxHeight,
   ValueGetter<bool> isMounted,
 ) {
@@ -68,12 +65,9 @@ Widget buildSeekPreviewWidget(
       try {
         final data = plPlayerController.videoShot!.data;
 
-        final double scale = PlatformUtils.isDesktop
-            ? maxHeight > maxWidth
-                  ? 3
-                  : 4
-            : plPlayerController.isFullScreen.value &&
-                  !plPlayerController.isVertical
+        final double scale =
+            plPlayerController.isFullScreen.value &&
+                !plPlayerController.isVertical
             ? 4
             : 3;
         double height = 27 * scale;
@@ -100,47 +94,24 @@ Widget buildSeekPreviewWidget(
             int y = align ~/ imgYLen;
             final url = data.image[pageIndex];
 
-            final dx = plPlayerController.hoverDx;
-            final hovering = dx != null;
-            final position = hovering
-                ? DurationUtils.formatDuration(
-                    plPlayerController.seekPosition.value,
-                  )
-                : null;
-
-            final child = ClipRRect(
-              borderRadius: Style.mdRadius,
-              child: VideoShotImage(
-                url: url,
-                x: x,
-                y: y,
-                imgXSize: imgXSize,
-                imgYSize: imgYSize,
-                height: height,
-                imageCache: plPlayerController.previewCache,
-                onSetSize: (xSize, ySize) => data
-                  ..imgXSize = imgXSize = xSize
-                  ..imgYSize = imgYSize = ySize,
-                isMounted: isMounted,
-                position: position,
+            return Center(
+              child: ClipRRect(
+                borderRadius: Style.mdRadius,
+                child: VideoShotImage(
+                  url: url,
+                  x: x,
+                  y: y,
+                  imgXSize: imgXSize,
+                  imgYSize: imgYSize,
+                  height: height,
+                  imageCache: plPlayerController.previewCache,
+                  onSetSize: (xSize, ySize) => data
+                    ..imgXSize = imgXSize = xSize
+                    ..imgYSize = imgYSize = ySize,
+                  isMounted: isMounted,
+                ),
               ),
             );
-
-            if (hovering) {
-              final width = height * imgXSize / imgYSize;
-              final left = clampDouble(
-                dx - width / 2 + _kBarMargin,
-                _kBarMargin,
-                maxWidth - width - _kBarMargin,
-              );
-
-              return Positioned(
-                left: left,
-                bottom: 80,
-                child: child,
-              );
-            }
-            return Center(child: child);
           },
         );
       } catch (e) {
@@ -163,7 +134,6 @@ class VideoShotImage extends StatefulWidget {
     required this.height,
     required this.onSetSize,
     required this.isMounted,
-    this.position,
   });
 
   final Map<String, ui.Image?> imageCache;
@@ -175,7 +145,6 @@ class VideoShotImage extends StatefulWidget {
   final double height;
   final Function(double imgXSize, double imgYSize) onSetSize;
   final ValueGetter<bool> isMounted;
-  final String? position;
 
   @override
   State<VideoShotImage> createState() => _VideoShotImageState();
@@ -313,7 +282,6 @@ class _VideoShotImageState extends State<VideoShotImage> {
         rrect: _rrect,
         imgPaint: _imgPaint,
         borderPaint: _borderPaint,
-        position: widget.position,
       );
     }
     return const SizedBox.shrink();
@@ -414,7 +382,7 @@ class _VideoTime extends LeafRenderObjectWidget {
   final String position;
   final String duration;
 
-  static final double _fontSize = PlatformUtils.isDesktop ? 12 : 10;
+  static const double _fontSize = 10;
 
   @override
   _RenderVideoTime createRenderObject(BuildContext context) => _RenderVideoTime(

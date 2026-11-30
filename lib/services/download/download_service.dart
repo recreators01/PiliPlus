@@ -403,7 +403,7 @@ class DownloadService extends GetxService {
     if (entry.pageData != null) {
       return updateUgcSegments(entry);
     } else {
-      return updatePgcSegmentsAndVolume(entry);
+      return _updatePgcSegments(entry);
     }
   }
 
@@ -422,7 +422,7 @@ class DownloadService extends GetxService {
     return false;
   }
 
-  Future<bool> updatePgcSegmentsAndVolume(BiliDownloadEntryInfo entry) async {
+  Future<bool> _updatePgcSegments(BiliDownloadEntryInfo entry) async {
     final ep = entry.ep;
     if (ep == null) return false;
     final res = await VideoHttp.videoUrl(
@@ -437,24 +437,11 @@ class DownloadService extends GetxService {
         'pugv' => .pugv,
         _ => .pgc,
       },
-      voiceBalance: true,
     );
     if (res case Success(:final response)) {
-      bool needsUpdate = false;
-
       final clipInfoList = response.clipInfoList;
       if (clipInfoList != null && clipInfoList.isNotEmpty) {
         entry.segments = clipInfoList;
-        needsUpdate = true;
-      }
-
-      final volume = response.volume;
-      if (volume != null) {
-        entry.volume = volume;
-        needsUpdate = true;
-      }
-
-      if (needsUpdate) {
         await _updateBiliDownloadEntryJson(entry);
       }
       return true;
@@ -526,36 +513,6 @@ class DownloadService extends GetxService {
     }
   }
 
-  Future<bool> updateVolume(BiliDownloadEntryInfo entry) {
-    if (entry.pageData != null) {
-      return updateUgcVolume(entry);
-    } else {
-      return updatePgcSegmentsAndVolume(entry);
-    }
-  }
-
-  Future<bool> updateUgcVolume(BiliDownloadEntryInfo entry) async {
-    assert(entry.ep == null);
-    final res = await VideoHttp.videoUrl(
-      avid: entry.avid,
-      bvid: entry.bvid,
-      cid: entry.cid,
-      qn: entry.preferedVideoQuality,
-      tryLook: false,
-      videoType: .ugc,
-      voiceBalance: true,
-    );
-    if (res case Success(:final response)) {
-      final volume = response.volume;
-      if (volume != null) {
-        entry.volume = volume;
-        await _updateBiliDownloadEntryJson(entry);
-      }
-      return true;
-    }
-    return false;
-  }
-
   Future<bool> updateSeasonInfo(
     BiliDownloadEntryInfo entry, {
     bool refresh = false,
@@ -616,20 +573,12 @@ class DownloadService extends GetxService {
       _updateCurStatus(DownloadStatus.getPlayUrl);
 
       final noSegmentBefore = entry.segments == null;
-      final noVolumeBefore = entry.volume == null;
 
       final qaBefore = entry.preferedVideoQuality;
-      final mediaFileInfo = await DownloadHttp.getVideoUrl(
-        entry: entry,
-        ep: entry.ep,
-        source: entry.source,
-        pageData: entry.pageData,
-      );
+      final mediaFileInfo = await DownloadHttp.getVideoUrl(entry: entry);
       if (qaBefore != entry.preferedVideoQuality) waitDownloadQueue.refresh();
 
-      // pgc segments, volume
-      if ((noSegmentBefore && entry.segments != null) ||
-          (noVolumeBefore && entry.volume != null)) {
+      if (noSegmentBefore && entry.segments != null) {
         await _updateBiliDownloadEntryJson(entry);
       }
 

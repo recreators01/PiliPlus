@@ -50,14 +50,12 @@ final class VideoQuality extends BaseQuality {
   static VideoQuality? safeFromCode(int code) => _codeMap[code];
 
   factory VideoQuality.fromFormat(int code, List<FormatItem>? formats) {
-    if (formats != null && formats.isNotEmpty) {
+    if (formats != null) {
       for (final format in formats) {
         if (format.quality == code) {
-          return VideoQuality(
-            code,
-            format.newDesc ?? format.displayDesc ?? code.toString(),
-            format.displayDesc ?? format.newDesc ?? code.toString(),
-          );
+          final shortDesc = format.displayDesc ?? format.newDesc;
+          if (shortDesc == null) break;
+          return VideoQuality(code, format.newDesc ?? shortDesc, shortDesc);
         }
       }
     }

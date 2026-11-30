@@ -147,9 +147,9 @@ mixin _LiveDMStreamMixin
           superChatMsg.insert(0, item);
           addDm(item);
           if (!enableFSSC) return;
-          if (Platform.isAndroid && AndroidHelper.isPipMode) return;
+          if (AndroidHelper.isPipMode) return;
           if (plPlayerController.showDanmaku &&
-              (isFullScreen || plPlayerController.isDesktopPip)) {
+              isFullScreen) {
             fsSC.value = item.copyWith(
               endTime: math.min(
                 item.endTime,

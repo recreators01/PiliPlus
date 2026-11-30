@@ -887,21 +887,6 @@ extension type AndroidHelper$ToDart._(jni$_.JObject _$this)
   /// The type which includes information such as the signature of this class.
   static const jni$_.JType<AndroidHelper$ToDart> type =
       $AndroidHelper$ToDart$Type$();
-  static final _id_onUserLeaveHint = _class.staticFieldId(
-    r'onUserLeaveHint',
-    r'Ljava/lang/Runnable;',
-  );
-
-  /// from: `static public volatile java.lang.Runnable onUserLeaveHint`
-  /// The returned object must be released after use, by calling the [release] method.
-  static Runnable? get onUserLeaveHint =>
-      _id_onUserLeaveHint.getNullable(_class, Runnable.type) as Runnable?;
-
-  /// from: `static public volatile java.lang.Runnable onUserLeaveHint`
-  /// The returned object must be released after use, by calling the [release] method.
-  static set onUserLeaveHint(Runnable? value) =>
-      _id_onUserLeaveHint.set(_class, Runnable.type, value);
-
   static final _id_onConfigurationChanged = _class.staticFieldId(
     r'onConfigurationChanged',
     r'Ljava/lang/Runnable;',

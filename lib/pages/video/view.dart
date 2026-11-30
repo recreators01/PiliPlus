@@ -1,10 +1,8 @@
-import 'dart:io' show Platform;
 import 'dart:math';
 
 import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/custom_icon.dart';
-import 'package:PiliPlus/common/widgets/flutter/pop_scope.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/common/widgets/keep_alive_wrapper.dart';
 import 'package:PiliPlus/common/widgets/route_aware_mixin.dart';
@@ -53,6 +51,7 @@ import 'package:PiliPlus/plugin/pl_player/models/play_repeat.dart';
 import 'package:PiliPlus/plugin/pl_player/models/play_status.dart';
 import 'package:PiliPlus/plugin/pl_player/utils/fullscreen.dart';
 import 'package:PiliPlus/plugin/pl_player/view/view.dart';
+import 'package:PiliPlus/plugin/pl_player/widgets/player_pop_scope.dart';
 import 'package:PiliPlus/services/service_locator.dart';
 import 'package:PiliPlus/services/shutdown_timer_service.dart'
     show shutdownTimerService;
@@ -62,10 +61,8 @@ import 'package:PiliPlus/utils/extension/scroll_controller_ext.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/image_utils.dart';
 import 'package:PiliPlus/utils/max_screen_size.dart';
-import 'package:PiliPlus/utils/mobile_observer.dart';
 import 'package:PiliPlus/utils/num_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/theme_utils.dart';
@@ -89,6 +86,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   final heroTag = Get.arguments['heroTag'];
 
   late final VideoDetailController videoDetailController;
+  late final Worker _screenWorker;
   late final VideoReplyController _videoReplyController;
   PlPlayerController? plPlayerController;
 
@@ -148,6 +146,12 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     super.initState();
 
     videoDetailController = Get.put(VideoDetailController(), tag: heroTag);
+    _screenWorker = ever(
+      videoDetailController.plPlayerController.isFullScreen,
+      (fullScreen) {
+        if (fullScreen && isShowing) videoDetailController.onEnterFullScreen();
+      },
+    );
 
     introController = _initIntroCtr();
 
@@ -166,7 +170,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
     videoSourceInit();
 
-    addObserverMobile(this);
+    WidgetsBinding.instance.addObserver(this);
   }
 
   // 获取视频资源，初始化播放器
@@ -186,9 +190,8 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    final isResume = state == .resumed;
-    final ctr = videoDetailController.plPlayerController..visible = isResume;
-    if (isResume) {
+    final ctr = videoDetailController.plPlayerController;
+    if (state == .resumed) {
       if (!ctr.showDanmaku) {
         introController.startTimer();
         ctr.showDanmaku = true;
@@ -283,7 +286,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
           }
         } else {
           if (plPlayerController!.controlsLock.value &&
-              (!Platform.isAndroid || !AndroidHelper.isPipMode)) {
+              !AndroidHelper.isPipMode) {
             plPlayerController!.onLockControl(false);
           }
         }
@@ -333,6 +336,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
   @override
   void dispose() {
+    _screenWorker.dispose();
     plPlayerController
       ?..removeStatusLister(playerListener)
       ..removePositionListener(positionListener);
@@ -364,7 +368,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         PlPlayerController.updatePlayCount();
       }
     }
-    removeObserverMobile(this);
+    WidgetsBinding.instance.removeObserver(this);
 
     super.dispose();
   }
@@ -375,9 +379,9 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     super.didPushNext();
     isShowing = false;
 
-    removeObserverMobile(this);
+    WidgetsBinding.instance.removeObserver(this);
 
-    if (Platform.isAndroid && !videoDetailController.setSystemBrightness) {
+    if (!videoDetailController.setSystemBrightness) {
       ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
     }
 
@@ -408,7 +412,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
     isShowing = true;
 
-    addObserverMobile(this);
+    WidgetsBinding.instance.addObserver(this);
 
     plPlayerController?.isLive = false;
     if (videoDetailController.plPlayerController.playerStatus.isPlaying &&
@@ -420,9 +424,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
 
     introController.startTimer();
 
-    if (mounted &&
-        Platform.isAndroid &&
-        !videoDetailController.setSystemBrightness) {
+    if (mounted && !videoDetailController.setSystemBrightness) {
       if (videoDetailController.brightness != null) {
         plPlayerController?.brightness.value =
             videoDetailController.brightness!;
@@ -487,7 +489,6 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   }
 
   bool removeAppBar(bool isFullScreen) =>
-      PlatformUtils.isDesktop ||
       videoDetailController.removeSafeArea ||
       (isWindowMode && isFullScreen && !isPortrait);
 
@@ -560,10 +561,14 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
               return pinnedHeight;
             },
             headerSliverBuilder: (context, innerBoxIsScrolled) {
+              final changingHeight =
+                  !isFullScreen &&
+                  isPortrait &&
+                  (videoDetailController.isExpanding ||
+                      videoDetailController.isCollapsing);
               final height = isFullScreen || !isPortrait
                   ? maxHeight - (isWindowMode && !isPortrait ? 0 : padding.top)
-                  : videoDetailController.isExpanding ||
-                        videoDetailController.isCollapsing
+                  : changingHeight
                   ? videoDetailController.animHeight
                   : videoDetailController.videoHeight;
               return [
@@ -578,7 +583,11 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
                       SizedBox(
                         width: maxWidth,
                         height: height,
-                        child: videoPlayer(width: maxWidth, height: height),
+                        child: videoPlayer(
+                          width: maxWidth,
+                          height: height,
+                          layoutReady: !changingHeight,
+                        ),
                       ),
                       _buildHeaderOverlay(),
                     ],
@@ -1200,54 +1209,58 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     ],
   );
 
+  Widget _playerPopScope(
+    Widget child, {
+    bool layoutReady = true,
+  }) => PlayerPopScope(
+    key: videoDetailController.videoPlayerKey,
+    layoutReady: layoutReady,
+    canPop:
+        !isFullScreen && (videoDetailController.horizontalScreen || isPortrait),
+    onPopInvokedWithResult:
+        videoDetailController.plPlayerController.onPopInvokedWithResult,
+    child: child,
+  );
+
   Widget plPlayer({
     required double width,
     required double height,
     bool isPipMode = false,
-  }) => popScope(
-    key: videoDetailController.videoPlayerKey,
-    canPop:
-        !isFullScreen &&
-        !videoDetailController.plPlayerController.isDesktopPip &&
-        (videoDetailController.horizontalScreen || isPortrait),
-    onPopInvokedWithResult:
-        videoDetailController.plPlayerController.onPopInvokedWithResult,
-    child: Obx(
-      () =>
-          !videoDetailController.videoState.value ||
-              !videoDetailController.autoPlay ||
-              plPlayerController?.videoController == null
-          ? const SizedBox.shrink()
-          : PLVideoPlayer(
-              maxWidth: width,
-              maxHeight: height,
-              plPlayerController: plPlayerController!,
-              videoDetailController: videoDetailController,
-              introController: introController,
-              headerControl: HeaderControl(
-                key: videoDetailController.headerCtrKey,
-                isPortrait: isPortrait,
-                controller: videoDetailController.plPlayerController,
-                videoDetailCtr: videoDetailController,
-                heroTag: heroTag,
-              ),
-              danmuWidget: isPipMode && pipNoDanmaku
-                  ? null
-                  : Obx(
-                      () => PlDanmaku(
-                        key: ValueKey(videoDetailController.cid.value),
-                        isPipMode: isPipMode,
-                        cid: videoDetailController.cid.value,
-                        playerController: plPlayerController!,
-                        isFullScreen: plPlayerController!.isFullScreen.value,
-                        isFileSource: videoDetailController.isFileSource,
-                        size: Size(width, height),
-                      ),
-                    ),
-              showEpisodes: showEpisodes,
-              showViewPoints: showViewPoints,
+  }) => Obx(
+    () =>
+        !videoDetailController.videoState.value ||
+            !videoDetailController.autoPlay ||
+            plPlayerController?.videoPlayerController == null
+        ? const SizedBox.shrink()
+        : PLVideoPlayer(
+            maxWidth: width,
+            maxHeight: height,
+            plPlayerController: plPlayerController!,
+            videoDetailController: videoDetailController,
+            introController: introController,
+            headerControl: HeaderControl(
+              key: videoDetailController.headerCtrKey,
+              isPortrait: isPortrait,
+              controller: videoDetailController.plPlayerController,
+              videoDetailCtr: videoDetailController,
+              heroTag: heroTag,
             ),
-    ),
+            danmuWidget: isPipMode && pipNoDanmaku
+                ? null
+                : Obx(
+                    () => PlDanmaku(
+                      key: ValueKey(videoDetailController.cid.value),
+                      isPipMode: isPipMode,
+                      cid: videoDetailController.cid.value,
+                      playerController: plPlayerController!,
+                      isFullScreen: plPlayerController!.isFullScreen.value,
+                      isFileSource: videoDetailController.isFileSource,
+                      size: Size(width, height),
+                    ),
+                  ),
+            showEpisodes: showEpisodes,
+            showViewPoints: showViewPoints,
+          ),
   );
 
   late ThemeData theme;
@@ -1262,7 +1275,9 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
   Widget build(BuildContext context) {
     Widget child;
     if (videoDetailController.plPlayerController.isPipMode) {
-      child = plPlayer(width: maxWidth, height: maxHeight, isPipMode: true);
+      child = _playerPopScope(
+        plPlayer(width: maxWidth, height: maxHeight, isPipMode: true),
+      );
     } else if (!videoDetailController.horizontalScreen) {
       child = childWhenDisabled;
     } else if (maxWidth / maxHeight >= kScreenRatio) {
@@ -1449,9 +1464,13 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
     );
   }
 
-  Widget videoPlayer({required double width, required double height}) {
+  Widget videoPlayer({
+    required double width,
+    required double height,
+    bool layoutReady = true,
+  }) {
     final isFullScreen = this.isFullScreen;
-    return Stack(
+    final panel = Stack(
       clipBehavior: Clip.none,
       children: [
         const Positioned.fill(
@@ -1605,6 +1624,7 @@ class _VideoDetailPageVState extends State<VideoDetailPageV>
         ),
       ],
     );
+    return _playerPopScope(panel, layoutReady: layoutReady);
   }
 
   Widget localIntroPanel({

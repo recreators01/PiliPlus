@@ -16,7 +16,6 @@ import 'package:PiliPlus/pages/video/controller.dart';
 import 'package:PiliPlus/pages/video/post_panel/popup_menu_text.dart';
 import 'package:PiliPlus/plugin/pl_player/controller.dart';
 import 'package:PiliPlus/utils/duration_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -114,19 +113,17 @@ class PostPanel extends CommonSlidePage {
                   autofocus: true,
                   textInputAction: .done,
                   onChanged: (value) => initV = value,
-                  decoration: PlatformUtils.isMobile
-                      ? const InputDecoration(
-                          border: .none,
-                          isDense: true,
-                          contentPadding: .zero,
-                        )
-                      : null,
+                  decoration: const InputDecoration(
+                    border: .none,
+                    isDense: true,
+                    contentPadding: .zero,
+                  ),
                   onFieldSubmitted: (value) => Get.back(result: initV),
                   inputFormatters: [
                     FilteringTextInputFormatter.allow(RegExp(r'[\d:.]+')),
                   ],
                 );
-                if (PlatformUtils.isDesktop || MediaQuery.isTabletOf(context)) {
+                if (MediaQuery.isTabletOf(context)) {
                   res = await showDialog<String>(
                     context: context,
                     builder: (context) => AlertDialog(
@@ -521,18 +518,20 @@ class _PostPanelState extends State<PostPanel>
                 Future<void> seekTo() => plPlayerController.seekTo(
                   Duration(milliseconds: (item.segment.second * 1000).round()),
                 );
+                final seek = max(0, start - 2000);
                 if (start <= 0) {
                   seekTo();
-                  if (!player.state.playing) {
-                    await plPlayerController.play();
-                  }
-                  return;
+                } else {
+                  await plPlayerController.seekTo(
+                    Duration(milliseconds: seek),
+                  );
                 }
-                final seek = max(0, start - 2000);
-                await plPlayerController.seekTo(Duration(milliseconds: seek));
-                if (!player.state.playing) {
+
+                if (!player.state.playbackActive) {
                   await plPlayerController.play();
                 }
+                if (start <= 0) return;
+
                 if (start > seek) {
                   final posSub = player.stream.position.listen(
                     null,

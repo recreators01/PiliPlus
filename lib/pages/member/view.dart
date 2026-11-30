@@ -1,4 +1,3 @@
-import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:PiliPlus/common/style.dart';
@@ -40,7 +39,6 @@ import 'package:PiliPlus/utils/date_utils.dart';
 import 'package:PiliPlus/utils/extension/string_ext.dart';
 import 'package:PiliPlus/utils/num_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:extended_nested_scroll_view/extended_nested_scroll_view.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -388,8 +386,7 @@ class _MemberPageState extends State<MemberPage> {
             ],
           ),
         ),
-        if (PlatformUtils.isMobile)
-          PopupMenuItem(
+        PopupMenuItem(
             onTap: _createShortcut,
             child: const Row(
               mainAxisSize: MainAxisSize.min,
@@ -708,13 +705,7 @@ class _MemberPageState extends State<MemberPage> {
   }
 
   void _createShortcut() {
-    if (Platform.isIOS) {
-      PageUtils.launchURL(
-        'https://www.bilibili.com/blackboard/disablelink/go-to-up-space.html?mid=$_mid',
-      );
-    } else if (Platform.isAndroid) {
-      _createShortcutAndroid();
-    }
+    _createShortcutAndroid();
   }
 
   Future<void> _createShortcutAndroid() async {

@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/floating_navigation_bar.dart';
 import 'package:PiliPlus/common/widgets/flutter/pop_scope.dart';
@@ -11,16 +9,11 @@ import 'package:PiliPlus/pages/home/view.dart';
 import 'package:PiliPlus/pages/main/controller.dart';
 import 'package:PiliPlus/utils/android/bindings.g.dart';
 import 'package:PiliPlus/utils/app_scheme.dart';
-import 'package:PiliPlus/utils/desktop/tray_controller.dart';
-import 'package:PiliPlus/utils/desktop/window_controller.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
-import 'package:PiliPlus/utils/mobile_observer.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:nativeapi/nativeapi.dart' as nativeapi;
 
 class MainApp extends StatefulWidget {
   const MainApp({super.key});
@@ -34,25 +27,14 @@ class _MainAppState extends PopScopeState<MainApp>
   final _mainController = Get.put(MainController());
   late EdgeInsets _padding;
   late ColorScheme _colorScheme;
-  Brightness? _brightness;
-
   @override
   bool get initCanPop => false;
 
   @override
   void initState() {
     super.initState();
-    addObserverMobile(this);
-    if (Platform.isMacOS) {
-      HardwareKeyboard.instance.addHandler(_handleKeyEvent);
-    }
-    if (PlatformUtils.isDesktop) {
-      WindowController.instance.init();
-      TrayController.instance.init();
-    }
-    if (!Platform.isMacOS) {
-      PiliScheme.init();
-    }
+    WidgetsBinding.instance.addObserver(this);
+    PiliScheme.init();
   }
 
   @override
@@ -63,14 +45,6 @@ class _MainAppState extends PopScopeState<MainApp>
     final brightness = _colorScheme.brightness;
     NetworkImgLayer.reduce =
         NetworkImgLayer.reduceLuxColor != null && brightness.isDark;
-    if (PlatformUtils.isDesktop) {
-      if (_brightness != brightness) {
-        _brightness = brightness;
-        nativeapi.Application.instance.setBrightness(
-          brightness == .dark ? .dark : .light,
-        );
-      }
-    }
     if (!_mainController.useSideBar) {
       _mainController.useBottomNav = MediaQuery.isPortraitOf(context);
     }
@@ -78,7 +52,7 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @override
   void didPopNext() {
-    addObserverMobile(this);
+    WidgetsBinding.instance.addObserver(this);
     _mainController
       ..checkUnreadDynamic()
       ..checkDefaultSearch(true)
@@ -88,7 +62,7 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @override
   void didPushNext() {
-    removeObserverMobile(this);
+    WidgetsBinding.instance.removeObserver(this);
     super.didPushNext();
   }
 
@@ -104,31 +78,15 @@ class _MainAppState extends PopScopeState<MainApp>
 
   @override
   void dispose() {
-    if (Platform.isMacOS) {
-      HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
-    }
-    if (PlatformUtils.isDesktop) {
-      WindowController.instance.dispose();
-      TrayController.instance.dispose();
-    }
-    removeObserverMobile(this);
+    WidgetsBinding.instance.removeObserver(this);
     PiliScheme.listener?.cancel();
     GStorage.close();
     super.dispose();
   }
 
-  bool _handleKeyEvent(KeyEvent event) {
-    return event is KeyDownEvent &&
-        event.logicalKey == LogicalKeyboardKey.keyR &&
-        HardwareKeyboard.instance.isMetaPressed &&
-        _mainController.refreshRecommendations();
-  }
-
   @pragma('vm:prefer-inline')
   static void _onBack() {
-    if (Platform.isAndroid) {
-      AndroidHelper.back();
-    }
+    AndroidHelper.back();
   }
 
   @override
@@ -367,21 +325,17 @@ class _MainAppState extends PopScopeState<MainApp>
       ),
     );
 
-    if (PlatformUtils.isMobile) {
-      return AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarBrightness: _colorScheme.brightness,
-          statusBarIconBrightness: _colorScheme.brightness.reverse,
-          systemStatusBarContrastEnforced: false,
-          systemNavigationBarColor: Colors.transparent,
-          systemNavigationBarIconBrightness: _colorScheme.brightness.reverse,
-        ),
-        child: child,
-      );
-    }
-
-    return child;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarBrightness: _colorScheme.brightness,
+        statusBarIconBrightness: _colorScheme.brightness.reverse,
+        systemStatusBarContrastEnforced: false,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarIconBrightness: _colorScheme.brightness.reverse,
+      ),
+      child: child,
+    );
   }
 
   Widget _buildIcon({required NavigationBarType type, bool selected = false}) {

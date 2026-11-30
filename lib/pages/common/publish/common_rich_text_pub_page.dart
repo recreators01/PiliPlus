@@ -23,12 +23,10 @@ import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/feed_back.dart';
 import 'package:PiliPlus/utils/image_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart'
     hide CacheManager;
 import 'package:dio/dio.dart' show CancelToken;
 import 'package:easy_debounce/easy_throttle.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -76,7 +74,7 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
 
   @override
   void dispose() {
-    if (PlatformUtils.isMobile) {
+    {
       for (final img in imageList) {
         if (img is FilePicModel) {
           File(img.path).tryDel();
@@ -99,7 +97,7 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
 
     void onClear() {
       final image = imageList.removeAt(index);
-      if (PlatformUtils.isMobile) {
+      {
         if (image is FilePicModel) {
           File(image.path).tryDel();
         }
@@ -135,7 +133,6 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
             Feedback.forLongPress(context);
             onClear();
           },
-          onSecondaryTap: PlatformUtils.isMobile ? null : onClear,
           child: ClipRRect(
             borderRadius: const BorderRadius.all(Radius.circular(4)),
             child: ConstrainedBox(
@@ -160,8 +157,7 @@ abstract class CommonRichTextPubPageState<T extends CommonRichTextPubPage>
             ),
           ),
         ),
-        if (kDebugMode || PlatformUtils.isMobile)
-          Positioned(
+        Positioned(
             top: 34,
             right: 5,
             child: iconButton(

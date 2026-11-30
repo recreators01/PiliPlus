@@ -30,7 +30,6 @@ import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/extension/string_ext.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/feed_back.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
@@ -199,9 +198,7 @@ abstract final class RequestUtils {
                       maxWidth: min(640, MediaQuery.shortestSideOf(context)),
                     ),
                     builder: (BuildContext context) {
-                      final maxChildSize =
-                          PlatformUtils.isMobile &&
-                              !MediaQuery.isPortraitOf(context)
+                      final maxChildSize = !MediaQuery.isPortraitOf(context)
                           ? 1.0
                           : 0.7;
                       return DraggableScrollableSheet(

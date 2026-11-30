@@ -1,5 +1,3 @@
-import 'dart:io' show Platform;
-
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 
@@ -28,14 +26,11 @@ class CustomScrollBehavior extends MaterialScrollBehavior {
     Widget child,
     ScrollableDetails details,
   ) {
-    if (Platform.isAndroid) {
-      return StretchingOverscrollIndicator(
-        axisDirection: details.direction,
-        clipBehavior: details.decorationClipBehavior ?? .hardEdge,
-        child: child,
-      );
-    }
-    return child;
+    return StretchingOverscrollIndicator(
+      axisDirection: details.direction,
+      clipBehavior: details.decorationClipBehavior ?? .hardEdge,
+      child: child,
+    );
   }
 
   @override

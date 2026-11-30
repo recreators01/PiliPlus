@@ -10,7 +10,6 @@ import 'package:PiliPlus/models_new/member_guard/guard_top_list.dart';
 import 'package:PiliPlus/pages/member_guard/controller.dart';
 import 'package:PiliPlus/utils/bili_utils.dart';
 import 'package:PiliPlus/utils/extension/widget_ext.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
 
@@ -134,12 +133,6 @@ class _MemberGuardState extends State<MemberGuard> {
         ),
       ),
     );
-    if (PlatformUtils.isDesktop) {
-      return MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: child,
-      );
-    }
     return child;
   }
 

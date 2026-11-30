@@ -246,8 +246,8 @@ class Request {
       ..options.validateStatus = (int? status) {
         return status != null && status >= 200 && status < 300;
       };
+    _watchConnectivity();
 
-    if (Platform.isIOS) _watchConnectivity();
   }
 
   /*

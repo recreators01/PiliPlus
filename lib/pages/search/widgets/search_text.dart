@@ -1,4 +1,3 @@
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SearchText extends StatelessWidget {
@@ -41,9 +40,6 @@ class SearchText extends StatelessWidget {
       child: InkWell(
         onTap: () => onTap?.call(text),
         onLongPress: hasLongPress ? () => onLongPress!(text) : null,
-        onSecondaryTap: hasLongPress && !PlatformUtils.isMobile
-            ? () => onLongPress!(text)
-            : null,
         borderRadius: borderRadius,
         child: Padding(
           padding: padding,

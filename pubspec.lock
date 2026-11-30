@@ -106,15 +106,6 @@ packages:
       url: "https://github.com/bggRGjQaUbCoE/audio_service.git"
     source: git
     version: "0.18.19"
-  audio_service_mpris:
-    dependency: "direct main"
-    description:
-      path: "."
-      ref: piliplus
-      resolved-ref: "9a60ad52c7102c82dc919bfd082f17fd8e7b62d7"
-      url: "https://github.com/Tobiichi-Origuchi/audio-service-mpris.git"
-    source: git
-    version: "1.0.0-beta.3"
   audio_service_platform_interface:
     dependency: transitive
     description:
@@ -305,14 +296,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.3"
-  cnativeapi:
-    dependency: transitive
-    description:
-      name: cnativeapi
-      sha256: c43703998995e132b0656d2b8a95ed2bedc6b22ccee2c827bcdc075e0330e319
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.5.10"
   code_assets:
     dependency: transitive
     description:
@@ -410,7 +393,7 @@ packages:
     source: hosted
     version: "0.7.15"
   device_info_plus:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: device_info_plus
       sha256: ade1c36f8355d6284c98e4a47992ea263887ed3d1acb281e37635dd45f04c4aa
@@ -507,7 +490,7 @@ packages:
     source: hosted
     version: "1.3.3"
   ffi:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: ffi
       sha256: "6d7fd89431262d8f3125e81b50d3847a091d846eafcd4fdb88dd06f36d705a45"
@@ -706,13 +689,12 @@ packages:
     source: hosted
     version: "1.1.2"
   flutter_inappwebview_windows:
-    dependency: "direct overridden"
+    dependency: transitive
     description:
-      path: flutter_inappwebview_windows
-      ref: "v6.1.5"
-      resolved-ref: "0bfa46dfff87f0d9e9d5e13cbd5c4a7c7310f8c9"
-      url: "https://github.com/bggRGjQaUbCoE/flutter_inappwebview.git"
-    source: git
+      name: flutter_inappwebview_windows
+      sha256: "8b4d3a46078a2cdc636c4a3d10d10f2a16882f6be607962dbfff8874d1642055"
+      url: "https://pub.dev"
+    source: hosted
     version: "0.6.0"
   flutter_launcher_icons:
     dependency: "direct dev"
@@ -1101,14 +1083,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.2"
-  live_photo_maker:
-    dependency: "direct main"
-    description:
-      name: live_photo_maker
-      sha256: "9af3965bd9d2ab55b0d4d0a1e4041fdcc9ef6c6c44543c8412667541a054f58b"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.0.6"
   logger:
     dependency: "direct main"
     description:
@@ -1166,85 +1140,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.11.0"
-  media_kit:
-    dependency: "direct main"
-    description:
-      path: media_kit
-      ref: native
-      resolved-ref: "73771ec38176be2d984a3049c28177bce23b54a0"
-      url: "https://github.com/My-Responsitories/media-kit.git"
-    source: git
-    version: "1.1.11"
-  media_kit_libs_android_video:
-    dependency: "direct overridden"
-    description:
-      path: "libs/android/media_kit_libs_android_video"
-      ref: native
-      resolved-ref: "73771ec38176be2d984a3049c28177bce23b54a0"
-      url: "https://github.com/My-Responsitories/media-kit.git"
-    source: git
-    version: "1.3.7"
-  media_kit_libs_ios_video:
-    dependency: "direct overridden"
-    description:
-      path: "libs/ios/media_kit_libs_ios_video"
-      ref: native
-      resolved-ref: "73771ec38176be2d984a3049c28177bce23b54a0"
-      url: "https://github.com/My-Responsitories/media-kit.git"
-    source: git
-    version: "1.1.4"
-  media_kit_libs_linux:
-    dependency: transitive
-    description:
-      name: media_kit_libs_linux
-      sha256: "2b473399a49ec94452c4d4ae51cfc0f6585074398d74216092bf3d54aac37ecf"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.2.1"
-  media_kit_libs_macos_video:
-    dependency: transitive
-    description:
-      name: media_kit_libs_macos_video
-      sha256: f26aa1452b665df288e360393758f84b911f70ffb3878032e1aabba23aa1032d
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.1.4"
-  media_kit_libs_video:
-    dependency: "direct main"
-    description:
-      path: "libs/universal/media_kit_libs_video"
-      ref: native
-      resolved-ref: "73771ec38176be2d984a3049c28177bce23b54a0"
-      url: "https://github.com/My-Responsitories/media-kit.git"
-    source: git
-    version: "1.0.5"
-  media_kit_libs_windows_video:
-    dependency: "direct overridden"
-    description:
-      path: "libs/windows/media_kit_libs_windows_video"
-      ref: native
-      resolved-ref: "73771ec38176be2d984a3049c28177bce23b54a0"
-      url: "https://github.com/My-Responsitories/media-kit.git"
-    source: git
-    version: "1.0.10"
-  media_kit_native_event_loop:
-    dependency: "direct overridden"
-    description:
-      path: media_kit_native_event_loop
-      ref: native
-      resolved-ref: "73771ec38176be2d984a3049c28177bce23b54a0"
-      url: "https://github.com/My-Responsitories/media-kit.git"
-    source: git
-    version: "1.0.9"
-  media_kit_video:
-    dependency: "direct main"
-    description:
-      path: media_kit_video
-      ref: native
-      resolved-ref: "85f0a69ea66b100882b27a3375c72e5155375343"
-      url: "https://github.com/bggRGjQaUbCoE/media-kit.git"
-    source: git
-    version: "1.2.5"
   meta:
     dependency: transitive
     description:
@@ -1270,32 +1165,8 @@ packages:
       url: "https://github.com/bggRGjQaUbCoE/flutter_native_device_orientation.git"
     source: git
     version: "2.0.5"
-  native_toolchain_c:
-    dependency: transitive
-    description:
-      name: native_toolchain_c
-      sha256: "120b6fc66acd8a5ddeaeb1e59b78836bb3ec9919bd9d9dfb1e2401985710c2c0"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.19.6"
-  nativeapi:
-    dependency: "direct main"
-    description:
-      name: nativeapi
-      sha256: "118045bb549cb6fabad472a3a22a537e7310bbf20097350f5027808b4a5853ce"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.5.10"
-  nativeapi_flutter:
-    dependency: transitive
-    description:
-      name: nativeapi_flutter
-      sha256: "357a405c69212f5157da1bd3be183a53c2b841d0de0eb51f4a3947913712aec4"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.5.10"
   nm:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: nm
       sha256: "2c9aae4127bdc8993206464fcc063611e0e36e72018696cd9631023a31b24254"
@@ -1415,14 +1286,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "14.1.1"
-  permission_handler_apple:
-    dependency: "direct main"
-    description:
-      name: permission_handler_apple
-      sha256: "82d31c9b321c45785ccd73bce9c63af17037116193b4000b998a4363059adb6e"
-      url: "https://pub.dev"
-    source: hosted
-    version: "9.6.5"
   permission_handler_platform_interface:
     dependency: "direct main"
     description:
@@ -1487,14 +1350,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.6.0"
-  process:
-    dependency: transitive
-    description:
-      name: process
-      sha256: "4242ba3508d37e01808bdf71ad1d5bb93a8d671bf2e7450e6b1b353fb0808891"
-      url: "https://pub.dev"
-    source: hosted
-    version: "5.0.6"
   protobuf:
     dependency: "direct main"
     description:
@@ -1560,21 +1415,13 @@ packages:
     source: hosted
     version: "5.1.0"
   screen_brightness_android:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: screen_brightness_android
-      sha256: "2008ad8e9527cc968f7a4de1ec58b476d495b3c612a149dbd6550c4f046da147"
+      sha256: "84438a78e3c794159b2ec350a1a7dec51c2115fc55884350f323f3caf40ed2f4"
       url: "https://pub.dev"
     source: hosted
-    version: "2.1.6"
-  screen_brightness_ios:
-    dependency: transitive
-    description:
-      name: screen_brightness_ios
-      sha256: "352d355e8523a186ba1e494b74218e5ca96e51975a0630b8ed89fbb7ff609762"
-      url: "https://pub.dev"
-    source: hosted
-    version: "2.1.4"
+    version: "2.1.7"
   screen_brightness_platform_interface:
     dependency: "direct main"
     description:
@@ -1583,14 +1430,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.2"
-  screen_retriever:
-    dependency: "direct main"
-    description:
-      name: screen_retriever
-      sha256: "84d3610070a2abbe9e86562b994d343822eefec828f24e5e88e636a63bddc15b"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.3.1"
   share_plus:
     dependency: "direct main"
     description:
@@ -1757,14 +1596,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.7.12"
-  tray_manager:
-    dependency: "direct main"
-    description:
-      name: tray_manager
-      sha256: "30c67f4f27a9b2ad56606b369b75256fd9ef25851b66788597d4df3fbbfa536a"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.8.3"
   typed_data:
     dependency: transitive
     description:
@@ -1958,24 +1789,8 @@ packages:
       url: "https://github.com/wgh136/webdav_client.git"
     source: git
     version: "1.2.2"
-  webview_all_linux:
-    dependency: "direct main"
-    description:
-      name: webview_all_linux
-      sha256: "5ed68a90df7aac70d0ab31e6dce7c2eb1057a3182ab02bca113a134e4d8735f4"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.5.0"
-  webview_platform_interface:
-    dependency: "direct main"
-    description:
-      name: webview_platform_interface
-      sha256: "28ab96929ac123a1afc5d2b23efac6756298b1a21c6d095e08a1976e75246ce9"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.5.0"
   win32:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: win32
       sha256: a0b93865d5644f11cf6a8c3f6db909f1ec168958b5805f6cc684adea957cd63d
@@ -1990,14 +1805,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.0.3"
-  window_manager:
-    dependency: "direct main"
-    description:
-      name: window_manager
-      sha256: bdd6b1a2c1ce50f3bba7ffbaa0d5dc5feb6b6a24fd20269da4de90244f77a471
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.6.0"
   windows_file_picker:
     dependency: transitive
     description:

@@ -9,7 +9,6 @@ import 'package:PiliPlus/utils/accounts/account.dart';
 import 'package:PiliPlus/utils/accounts/api_type.dart';
 import 'package:PiliPlus/utils/app_sign.dart';
 import 'package:PiliPlus/utils/extension/string_ext.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
@@ -266,9 +265,7 @@ class AccountManager extends Interceptor {
       case .unknown:
         String desc;
         try {
-          desc = PlatformUtils.isMobile
-              ? (await Connectivity().checkConnectivity()).first.desc
-              : '';
+          desc = (await Connectivity().checkConnectivity()).first.desc;
         } catch (_) {
           desc = '';
         }

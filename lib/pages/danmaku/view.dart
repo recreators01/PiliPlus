@@ -1,10 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:PiliPlus/grpc/bilibili/community/service/dm/v1.pb.dart';
 import 'package:PiliPlus/pages/danmaku/controller.dart';
 import 'package:PiliPlus/pages/danmaku/danmaku_model.dart';
 import 'package:PiliPlus/plugin/pl_player/controller.dart';
-import 'package:PiliPlus/plugin/pl_player/models/play_status.dart';
+import 'package:PiliPlus/plugin/pl_player/media3/media3_player.dart';
 import 'package:PiliPlus/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:PiliPlus/utils/danmaku_utils.dart';
 import 'package:canvas_danmaku/canvas_danmaku.dart';
@@ -41,6 +42,8 @@ class _PlDanmakuState extends State<PlDanmaku> {
 
   late final PlDanmakuController _plDanmakuController;
   DanmakuController<DanmakuExtra>? _controller;
+  Media3Player? _player;
+  StreamSubscription<bool>? _playingSubscription;
   int latestAddedPosition = -1;
 
   @override
@@ -60,14 +63,14 @@ class _PlDanmakuState extends State<PlDanmaku> {
         );
       }
     }
-    playerController
-      ..addStatusLister(playerListener)
-      ..addPositionListener(videoPositionListen);
+    _subscribeToPlayer();
+    playerController.addPositionListener(videoPositionListen);
   }
 
   @override
   void didUpdateWidget(PlDanmaku oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _subscribeToPlayer();
     if (oldWidget.notFullscreen != widget.notFullscreen &&
         !DanmakuOptions.sameFontScale) {
       _controller?.updateOption(
@@ -79,14 +82,22 @@ class _PlDanmakuState extends State<PlDanmaku> {
     }
   }
 
-  // 播放器状态监听
-  void playerListener(PlayerStatus status) {
-    if (_controller case final controller?) {
-      if (status.isPlaying) {
-        controller.resume();
-      } else {
-        controller.pause();
-      }
+  void _subscribeToPlayer() {
+    final player = playerController.videoPlayerController;
+    if (_player == player) return;
+    _playingSubscription?.cancel();
+    _player = player;
+    _playingSubscription = player?.stream.playing.listen(_syncPlayback);
+    _syncPlayback(player?.state.playing == true);
+  }
+
+  void _syncPlayback(bool playing) {
+    final controller = _controller;
+    if (controller == null || controller.running == playing) return;
+    if (playing) {
+      controller.resume();
+    } else {
+      controller.pause();
     }
   }
 
@@ -100,7 +111,7 @@ class _PlDanmakuState extends State<PlDanmaku> {
       return;
     }
 
-    if (!playerController.playerStatus.isPlaying) {
+    if (_player?.state.playing != true) {
       return;
     }
 
@@ -160,9 +171,8 @@ class _PlDanmakuState extends State<PlDanmaku> {
 
   @override
   void dispose() {
-    playerController
-      ..removePositionListener(videoPositionListen)
-      ..removeStatusLister(playerListener);
+    _playingSubscription?.cancel();
+    playerController.removePositionListener(videoPositionListen);
     _plDanmakuController.dispose();
     _controller = null;
     super.dispose();
@@ -183,6 +193,7 @@ class _PlDanmakuState extends State<PlDanmaku> {
         child: DanmakuScreen<DanmakuExtra>(
           createdController: (e) {
             playerController.danmakuController = _controller = e;
+            _syncPlayback(_player?.state.playing == true);
           },
           option: option,
           size: widget.size,

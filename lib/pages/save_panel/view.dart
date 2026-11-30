@@ -17,8 +17,6 @@ import 'package:PiliPlus/utils/date_utils.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/image_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
-import 'package:PiliPlus/utils/share_utils.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/rendering.dart';
@@ -291,11 +289,6 @@ class _SavePanelState extends State<SavePanel> {
   }
 
   Future<void> _onSaveOrSharePic([bool isShare = false]) async {
-    if (!isShare &&
-        PlatformUtils.isMobile &&
-        !await ImageUtils.checkPermissionDependOnSdkInt()) {
-      return;
-    }
     SmartDialog.showLoading();
     try {
       final boundary =
@@ -319,7 +312,6 @@ class _SavePanelState extends State<SavePanel> {
                 mimeType: 'image/png',
               ),
             ],
-            sharePositionOrigin: await ShareUtils.sharePositionOrigin,
           ),
         );
       } else {
@@ -327,10 +319,8 @@ class _SavePanelState extends State<SavePanel> {
           bytes: pngBytes,
           fileName: picName,
         );
-        if (result != null) {
-          if (result.isSuccess) {
-            Get.back();
-          }
+        if (result.isSuccess) {
+          Get.back();
         }
       }
     } catch (e) {
@@ -595,8 +585,7 @@ class _SavePanelState extends State<SavePanel> {
                       showBottom = !showBottom;
                     }),
                   ),
-                  if (PlatformUtils.isMobile)
-                    iconButton(
+                  iconButton(
                       size: 42,
                       tooltip: '分享',
                       context: context,

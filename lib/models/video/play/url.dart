@@ -1,9 +1,14 @@
-import 'dart:math' show max, min;
-
 import 'package:PiliPlus/models/common/video/base_quality.dart';
 import 'package:PiliPlus/models_new/sponsor_block/segment_item.dart';
 import 'package:PiliPlus/utils/extension/iterable_ext.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
+
+typedef VideoQualityOption = ({
+  int code,
+  String label,
+  String? format,
+  bool enabled,
+});
 
 class PlayUrlModel {
   PlayUrlModel({
@@ -13,12 +18,7 @@ class PlayUrlModel {
     this.quality,
     this.format,
     this.timeLength,
-    this.acceptFormat,
     this.acceptDesc,
-    this.acceptQuality,
-    this.videoCodecid,
-    this.seekParam,
-    this.seekType,
     this.dash,
     this.supportFormats,
     this._lastPlayTime = 0,
@@ -31,16 +31,10 @@ class PlayUrlModel {
   int? quality;
   String? format;
   int? timeLength;
-  String? acceptFormat;
   List<dynamic>? acceptDesc;
-  List<int>? acceptQuality;
-  int? videoCodecid;
-  String? seekParam;
-  String? seekType;
   Dash? dash;
   List<Durl>? durl;
   List<FormatItem>? supportFormats;
-  Volume? volume;
 
   late int _lastPlayTime;
   int get lastPlayTime => _lastPlayTime;
@@ -56,6 +50,30 @@ class PlayUrlModel {
   String? curLanguage;
   Language? language;
   List<SegmentItemModel>? clipInfoList;
+
+  List<VideoQualityOption> get videoQualityOptions {
+    if (dash == null) return const [];
+    final available = {
+      for (final track in dash!.video ?? const <VideoItem>[])
+        track.id: track.quality,
+    };
+    final formats = {
+      for (final format in supportFormats ?? const <FormatItem>[])
+        ?format.quality: format,
+    };
+    return [
+      for (final code in {...formats.keys, ...available.keys})
+        (
+          code: code,
+          label:
+              formats[code]?.newDesc ??
+              formats[code]?.displayDesc ??
+              (available[code] ?? VideoQuality.fromCode(code)).desc,
+          format: formats[code]?.format,
+          enabled: available.containsKey(code),
+        ),
+    ];
+  }
 
   @pragma('vm:notify-debugger-on-exception')
   int get missingVideoQualityBelowHighest {
@@ -85,14 +103,7 @@ class PlayUrlModel {
     quality = json['quality'];
     format = json['format'];
     timeLength = json['timelength'];
-    acceptFormat = json['accept_format'];
     acceptDesc = json['accept_description'];
-    acceptQuality = (json['accept_quality'] as List?)
-        ?.map<int>((e) => e as int)
-        .toList();
-    videoCodecid = json['video_codecid'];
-    seekParam = json['seek_param'];
-    seekType = json['seek_type'];
     supportFormats = (json['support_formats'] as List?)
         ?.map<FormatItem>((e) => FormatItem.fromJson(e))
         .toList();
@@ -100,7 +111,6 @@ class PlayUrlModel {
         ? Dash.fromJson(json['dash'], supportFormats)
         : null;
     durl = (json['durl'] as List?)?.map<Durl>((e) => Durl.fromJson(e)).toList();
-    volume = json['volume'] == null ? null : Volume.fromJson(json['volume']);
     lastPlayTime = json['last_play_time'];
     lastPlayCid = json['last_play_cid'];
     curLanguage = json['cur_language'];
@@ -181,19 +191,16 @@ class LanguageItem {
 class Dash {
   Dash({
     this.duration,
-    this.minBufferTime,
     this.video,
     this.audio,
   });
 
   int? duration;
-  double? minBufferTime;
   List<VideoItem>? video;
   List<AudioItem>? audio;
 
   Dash.fromJson(Map<String, dynamic> json, List<FormatItem>? supportFormats) {
     duration = json['duration'];
-    minBufferTime = json['minBufferTime'];
     video = (json['video'] as List?)
         ?.map<VideoItem>((e) => VideoItem.fromJson(e, supportFormats))
         .toList();
@@ -257,8 +264,6 @@ abstract class BaseItem {
   int? height;
   String? frameRate;
   String? sar;
-  int? startWithSap;
-  Map? segmentBase;
   int? codecid;
 
   BaseItem({
@@ -272,8 +277,6 @@ abstract class BaseItem {
     this.height,
     this.frameRate,
     this.sar,
-    this.startWithSap,
-    this.segmentBase,
     this.codecid,
   });
 
@@ -289,8 +292,6 @@ abstract class BaseItem {
     height = json['height'];
     frameRate = json['frameRate'] ?? json['frame_rate'];
     sar = json['sar'];
-    startWithSap = json['startWithSap'] ?? json['start_with_sap'];
-    segmentBase = json['segmentBase'] ?? json['segment_base'];
     codecid = json['codecid'];
   }
 
@@ -314,8 +315,6 @@ class VideoItem extends BaseItem {
     super.height,
     super.frameRate,
     super.sar,
-    super.startWithSap,
-    super.segmentBase,
     super.codecid,
     required this.quality,
   });
@@ -350,14 +349,6 @@ extension BaseItemExt<T extends BaseItem> on List<T> {
 }
 
 class FormatItem {
-  FormatItem({
-    this.quality,
-    this.format,
-    this.newDesc,
-    this.displayDesc,
-    this.codecs,
-  });
-
   int? quality;
   String? format;
   String? newDesc;
@@ -371,89 +362,4 @@ class FormatItem {
     displayDesc = json['display_desc'];
     codecs = (json['codecs'] as List?)?.fromCast<String>();
   }
-}
-
-class Volume {
-  Volume({
-    required this.measuredI,
-    required this.measuredLra,
-    required this.measuredTp,
-    required this.measuredThreshold,
-    required this.targetOffset,
-    required this.targetI,
-    required this.targetTp,
-    // required this.multiSceneArgs,
-  });
-
-  final num measuredI;
-  final num measuredLra;
-  final num measuredTp;
-  final num measuredThreshold;
-  final num targetOffset;
-  final num targetI;
-  final num targetTp;
-
-  // final MultiSceneArgs? multiSceneArgs;
-
-  // FFmpeg loudnorm 滤镜的标准有效范围（https://ffmpeg.org/ffmpeg-filters.html#loudnorm）
-  static const double minTpValue = -9.0;
-  static const double maxTpValue = 0.0;
-
-  factory Volume.fromJson(Map<String, dynamic> json) {
-    return Volume(
-      measuredI: json["measured_i"] ?? 0,
-      measuredLra: json["measured_lra"] ?? 0,
-      measuredTp: json["measured_tp"] ?? 0,
-      measuredThreshold: json["measured_threshold"] ?? 0,
-      targetOffset: json["target_offset"] ?? 0,
-      targetI: json["target_i"] ?? 0,
-      targetTp: json["target_tp"] ?? 0,
-      // multiSceneArgs: json["multi_scene_args"] == null ? null : MultiSceneArgs.fromJson(json["multi_scene_args"]),
-    );
-  }
-
-  Map<String, dynamic> toJson() => {
-    'measured_i': measuredI,
-    'measured_lra': measuredLra,
-    'measured_tp': measuredTp,
-    'measured_threshold': measuredThreshold,
-    'target_offset': targetOffset,
-    'target_i': targetI,
-    'target_tp': targetTp,
-  };
-
-  static Volume? fromCache(dynamic json) {
-    if (json == null) return null;
-    try {
-      return .fromJson(json);
-    } catch (_) {}
-    return null;
-  }
-
-  String format(Map<String, num> config) {
-    final lra = max(config['lra'] ?? 11, measuredLra);
-    num i = config['i'] ?? targetI;
-    final tp = min(
-      config['tp'] ?? targetTp,
-      measuredTp,
-    ).clamp(minTpValue, maxTpValue);
-    final offset = config['offset'] ?? targetOffset;
-    num measuredI = this.measuredI;
-    if (measuredI > 0) {
-      i -= measuredI;
-      measuredI = 0;
-    }
-    num measuredThreshold = this.measuredThreshold;
-    if (measuredThreshold > 0) {
-      measuredThreshold = 0;
-    }
-
-    return 'LRA=$lra:I=$i:TP=$tp:offset=$offset:linear=true:measured_I=$measuredI:measured_LRA=$measuredLra:measured_TP=$measuredTp:measured_thresh=$measuredThreshold';
-  }
-
-  bool get isNotEmpty =>
-      measuredI != 0 ||
-      measuredLra != 0 ||
-      measuredTp != 0 ||
-      measuredThreshold != 0;
 }

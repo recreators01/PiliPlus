@@ -16,11 +16,7 @@ mixin _LiveDataMixin on GetxController {
   late final RxBool isPortrait = false.obs;
   late final roomInfoH5 = Rxn<RoomInfoH5Data>();
   late List<LiveQuality> acceptQnList = [];
-  late final Rxn<LiveQuality> currentQn = Rxn<LiveQuality>(
-    PlatformUtils.isMobile || Platform.isLinux
-        ? null
-        : .fromCode(Pref.liveQuality),
-  );
+  late final Rxn<LiveQuality> currentQn = Rxn<LiveQuality>();
 
   bool? isPlaying;
   String? videoUrl;

@@ -19,7 +19,6 @@ import 'package:PiliPlus/utils/date_utils.dart';
 import 'package:PiliPlus/utils/extension/file_ext.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:PiliPlus/utils/utils.dart';
@@ -479,7 +478,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           SmartDialog.showToast('不能选GIF');
           return;
         }
-        if (PlatformUtils.isMobile) {
+        {
           final croppedFile = await ImageCropper.platform.cropImage(
             sourcePath: imagePath,
             uiSettings: [
@@ -531,7 +530,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 } else {
                   SmartDialog.showToast(res.data['message']);
                 }
-                if (PlatformUtils.isMobile && imagePath != null) {
+                if (imagePath != null) {
                   File(imagePath).tryDel();
                 }
               });

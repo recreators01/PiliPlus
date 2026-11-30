@@ -1,3 +1,4 @@
+import 'package:PiliPlus/models/video/play/url.dart' show BaseItem;
 import 'package:PiliPlus/utils/extension/iterable_ext.dart';
 
 sealed class BiliDownloadMediaInfo {
@@ -249,6 +250,19 @@ class Type2File {
     this.height = 1,
     this.dashDrmType = 0,
   });
+
+  factory Type2File.fromTrack(BaseItem track, String url) => Type2File(
+    id: track.id,
+    baseUrl: url,
+    bandwidth: track.bandWidth ?? 0,
+    codecid: track.codecid ?? 0,
+    size: 0,
+    md5: '',
+    noRexcode: false,
+    frameRate: track.frameRate ?? '',
+    width: track.width ?? 1,
+    height: track.height ?? 1,
+  );
 
   factory Type2File.fromJson(Map<String, dynamic> json) => Type2File(
     id: json['id'] as int,

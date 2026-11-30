@@ -16,7 +16,7 @@
  */
 
 import 'dart:async';
-import 'dart:io' show File, Platform;
+import 'dart:io' show File;
 
 import 'package:PiliPlus/common/widgets/colored_box_transition.dart';
 import 'package:PiliPlus/common/widgets/dialog/simple_dialog_option.dart';
@@ -30,14 +30,14 @@ import 'package:PiliPlus/common/widgets/scroll_physics.dart'
     show tabBarScrollPhysics;
 import 'package:PiliPlus/main.dart' show tmpPadding;
 import 'package:PiliPlus/models/common/image_preview_type.dart';
+import 'package:PiliPlus/plugin/pl_player/media3/media3_player.dart';
+import 'package:PiliPlus/plugin/pl_player/media3/media3_player_view.dart';
 import 'package:PiliPlus/plugin/pl_player/utils/fullscreen.dart';
 import 'package:PiliPlus/utils/device_utils.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/extension/string_ext.dart';
 import 'package:PiliPlus/utils/image_utils.dart';
 import 'package:PiliPlus/utils/max_screen_size.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
@@ -45,8 +45,6 @@ import 'package:flutter/gestures.dart' show LongPressGestureRecognizer;
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide Image;
-import 'package:media_kit/media_kit.dart';
-import 'package:media_kit_video/media_kit_video.dart';
 
 ///
 /// created by dom on 2026/02/14
@@ -85,8 +83,7 @@ class _GalleryViewerState extends State<GalleryViewer>
   EdgeInsets? _padding;
 
   late bool _hasInit = false;
-  Player? _player;
-  VideoController? _videoController;
+  Media3Player? _player;
 
   late final PageController _pageController;
 
@@ -115,17 +112,16 @@ class _GalleryViewerState extends State<GalleryViewer>
 
   Future<void> _initPlayer() async {
     assert(_player == null);
-    final player = await Player.create();
-    _videoController = await VideoController.create(player);
+    final player = await Media3Player.create();
     if (!mounted) {
       player.dispose();
-      _videoController = null;
       return;
     }
     _player = player;
     final currItem = widget.sources[_currIndex.value];
     if (currItem.sourceType == .livePhoto) {
-      player.open(Media(currItem.liveUrl!));
+      await player.open(Media3Media(videoUri: currItem.liveUrl!));
+      await player.play();
       _currIndex.refresh();
     }
   }
@@ -149,9 +145,6 @@ class _GalleryViewerState extends State<GalleryViewer>
     _tapGestureRecognizer = ImageTapGestureRecognizer()
       // ..onTap = _onTap
       ..gestureSettings = gestureSettings;
-    if (PlatformUtils.isDesktop) {
-      _tapGestureRecognizer.onSecondaryTapUp = _showDesktopMenu;
-    }
     _doubleTapGestureRecognizer = ImageDoubleTapGestureRecognizer()
       ..onDoubleTap = () {}
       ..gestureSettings = gestureSettings;
@@ -184,18 +177,12 @@ class _GalleryViewerState extends State<GalleryViewer>
   late final bool _hideSystemBar;
 
   void _initHideSystemBar() {
-    if (Platform.isAndroid) {
-      if (showSystemBar_) {
-        final size = DeviceUtils.size;
-        _hideSystemBar = !MaxScreenSize.isWindowMode(
-          width: size.width,
-          height: size.height,
-        );
-      } else {
-        _hideSystemBar = false;
-      }
-    } else if (Platform.isIOS) {
-      _hideSystemBar = showSystemBar_;
+    if (showSystemBar_) {
+      final size = DeviceUtils.size;
+      _hideSystemBar = !MaxScreenSize.isWindowMode(
+        width: size.width,
+        height: size.height,
+      );
     } else {
       _hideSystemBar = false;
     }
@@ -290,7 +277,6 @@ class _GalleryViewerState extends State<GalleryViewer>
   void dispose() {
     _player?.dispose();
     _player = null;
-    _videoController = null;
     _pageController.dispose();
     _animateController.dispose();
     _tapGestureRecognizer.dispose();
@@ -388,7 +374,9 @@ class _GalleryViewerState extends State<GalleryViewer>
   void _playIfNeeded(SourceModel item) {
     if (item.sourceType == .livePhoto) {
       if (_player != null) {
-        _player!.open(Media(item.liveUrl!));
+        _player!
+            .open(Media3Media(videoUri: item.liveUrl!))
+            .then((_) => _player?.play());
       } else if (!_hasInit) {
         _hasInit = true;
         _initPlayer();
@@ -501,7 +489,7 @@ class _GalleryViewerState extends State<GalleryViewer>
       case SourceType.livePhoto:
         child = Obx(
           key: _key,
-          () => _currIndex.value == index && _videoController != null
+          () => _currIndex.value == index && _player != null
               ? Viewer(
                   minScale: widget.minScale,
                   maxScale: widget.maxScale,
@@ -514,11 +502,9 @@ class _GalleryViewerState extends State<GalleryViewer>
                   horizontalDragGestureRecognizer:
                       _horizontalDragGestureRecognizer,
                   onChangePage: _onChangePage,
-                  child: FittedBox(
-                    child: SimpleVideo(
-                      controller: _videoController!,
-                      fill: Colors.transparent,
-                    ),
+                  child: Media3Video(
+                    player: _player!,
+                    fill: Colors.transparent,
                   ),
                 )
               : const SizedBox.shrink(),
@@ -548,14 +534,13 @@ class _GalleryViewerState extends State<GalleryViewer>
         clipBehavior: Clip.hardEdge,
         contentPadding: const EdgeInsets.symmetric(vertical: 12),
         children: [
-          if (PlatformUtils.isMobile)
-            DialogOption(
-              onPressed: () {
-                Get.back();
-                ImageUtils.onShareImg(item.url);
-              },
-              child: const Text('分享', style: TextStyle(fontSize: 14)),
-            ),
+          DialogOption(
+            onPressed: () {
+              Get.back();
+              ImageUtils.onShareImg(item.url);
+            },
+            child: const Text('分享', style: TextStyle(fontSize: 14)),
+          ),
           DialogOption(
             onPressed: () {
               Get.back();
@@ -570,14 +555,6 @@ class _GalleryViewerState extends State<GalleryViewer>
             },
             child: const Text('保存图片', style: TextStyle(fontSize: 14)),
           ),
-          if (PlatformUtils.isDesktop)
-            DialogOption(
-              onPressed: () {
-                Get.back();
-                PageUtils.launchURL(item.url);
-              },
-              child: const Text('网页打开', style: TextStyle(fontSize: 14)),
-            ),
           if (widget.sources.length > 1)
             DialogOption(
               onPressed: () {
@@ -592,65 +569,12 @@ class _GalleryViewerState extends State<GalleryViewer>
             DialogOption(
               onPressed: () {
                 Get.back();
-                ImageUtils.downloadLivePhoto(
-                  url: item.url,
-                  liveUrl: item.liveUrl!,
-                  width: item.width!,
-                  height: item.height!,
-                );
+                ImageUtils.downloadLivePhoto(item.liveUrl!);
               },
-              child: Text(
-                '保存${Platform.isIOS ? ' Live Photo' : '视频'}',
-                style: const TextStyle(fontSize: 14),
-              ),
+              child: const Text('保存视频', style: TextStyle(fontSize: 14)),
             ),
         ],
       ),
-    );
-  }
-
-  void _showDesktopMenu(TapUpDetails details) {
-    final item = widget.sources[_currIndex.value];
-    if (item.sourceType == .fileImage) return;
-    showMenu(
-      context: context,
-      position: PageUtils.menuPosition(details.globalPosition),
-      items: [
-        PopupMenuItem(
-          height: 42,
-          onTap: () => ImageUtils.downloadImg([item.url]),
-          child: const Text('保存图片', style: TextStyle(fontSize: 14)),
-        ),
-        PopupMenuItem(
-          height: 42,
-          onTap: () => Utils.copyText(item.url),
-          child: const Text('复制链接', style: TextStyle(fontSize: 14)),
-        ),
-        PopupMenuItem(
-          height: 42,
-          onTap: () => PageUtils.launchURL(item.url),
-          child: const Text('网页打开', style: TextStyle(fontSize: 14)),
-        ),
-        if (widget.sources.length > 1)
-          PopupMenuItem(
-            height: 42,
-            onTap: () => ImageUtils.downloadImg(
-              widget.sources.map((item) => item.url).toList(),
-            ),
-            child: const Text('保存全部图片', style: TextStyle(fontSize: 14)),
-          ),
-        if (item.sourceType == SourceType.livePhoto)
-          PopupMenuItem(
-            height: 42,
-            onTap: () => ImageUtils.downloadLivePhoto(
-              url: item.url,
-              liveUrl: item.liveUrl!,
-              width: item.width!,
-              height: item.height!,
-            ),
-            child: const Text('保存视频', style: TextStyle(fontSize: 14)),
-          ),
-      ],
     );
   }
 

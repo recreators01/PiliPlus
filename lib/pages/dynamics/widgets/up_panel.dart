@@ -8,7 +8,6 @@ import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/feed_back.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -49,7 +48,6 @@ class _UpPanelState extends State<UpPanel> {
               controller.showLiveUp = !controller.showLiveUp;
             }),
             onLongPress: toFollowPage,
-            onSecondaryTap: PlatformUtils.isMobile ? null : toFollowPage,
             child: Container(
               alignment: .center,
               height: isTop ? 76 : 60,
@@ -216,7 +214,6 @@ class _UpPanelState extends State<UpPanel> {
         },
         // onDoubleTap: isLive ? () => _onSelect(data) : null,
         onLongPress: !isAll ? toMemberPage : null,
-        onSecondaryTap: !isAll && !PlatformUtils.isMobile ? toMemberPage : null,
         child: Opacity(
           opacity: isCurrent ? 1 : 0.6,
           child: Column(

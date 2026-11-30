@@ -14,7 +14,6 @@ import 'package:PiliPlus/models_new/video/video_detail/data.dart';
 import 'package:PiliPlus/models_new/video/video_detail/episode.dart' as ugc;
 import 'package:PiliPlus/models_new/video/video_detail/page.dart';
 import 'package:PiliPlus/pages/download/download/view.dart';
-import 'package:PiliPlus/pages/video/controller.dart';
 import 'package:PiliPlus/pages/video/introduction/ugc/controller.dart';
 import 'package:PiliPlus/pages/video/introduction/ugc/widgets/page.dart';
 import 'package:PiliPlus/services/download/download_service.dart';
@@ -22,7 +21,6 @@ import 'package:PiliPlus/utils/date_utils.dart';
 import 'package:PiliPlus/utils/duration_utils.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/id_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -41,8 +39,6 @@ class DownloadPanel extends StatefulWidget {
     this.videoDetail,
     required this.episodes,
     required this.scrollController,
-    required this.videoDetailController,
-    required this.heroTag,
     this.ugcIntroController,
     required this.cidSet,
   });
@@ -52,8 +48,6 @@ class DownloadPanel extends StatefulWidget {
   final VideoDetailData? videoDetail;
   final List<ugc.BaseEpisodeItem> episodes;
   final ScrollController scrollController;
-  final VideoDetailController videoDetailController;
-  final String heroTag;
   final UgcIntroController? ugcIntroController;
   final Set<int> cidSet;
 
@@ -181,34 +175,24 @@ class _DownloadPanelState extends State<DownloadPanel> {
               ),
             ),
           ),
-          if (PlatformUtils.isMobile)
-            StreamBuilder(
-              stream: Connectivity().onConnectivityChanged,
-              builder: (context, snapshot) {
-                if (snapshot.data case final data?) {
-                  return Padding(
-                    padding: const .only(left: 6),
-                    child: Icon(
-                      data.contains(ConnectivityResult.wifi)
-                          ? Icons.wifi
-                          : Icons.signal_cellular_alt,
-                      size: 20,
-                      color: colorScheme.primary,
-                    ),
-                  );
-                }
-                return const SizedBox.shrink();
-              },
-            )
-          else if (kDebugMode)
-            Padding(
-              padding: const .only(left: 6),
-              child: Icon(
-                Icons.wifi,
-                size: 20,
-                color: colorScheme.primary,
-              ),
-            ),
+          StreamBuilder(
+            stream: Connectivity().onConnectivityChanged,
+            builder: (context, snapshot) {
+              if (snapshot.data case final data?) {
+                return Padding(
+                  padding: const .only(left: 6),
+                  child: Icon(
+                    data.contains(ConnectivityResult.wifi)
+                        ? Icons.wifi
+                        : Icons.signal_cellular_alt,
+                    size: 20,
+                    color: colorScheme.primary,
+                  ),
+                );
+              }
+              return const SizedBox.shrink();
+            },
+          ),
         ],
       ),
     );

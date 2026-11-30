@@ -1,6 +1,5 @@
 import 'package:PiliPlus/common/widgets/flutter/list_tile.dart';
 import 'package:PiliPlus/models/common/enum_with_label.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
 
 typedef PopupMenuItemSelected<T> = void Function(
@@ -48,19 +47,14 @@ class PopupListTile<T> extends StatefulWidget {
 }
 
 class _PopupListTileState<T> extends State<PopupListTile<T>> {
-  final _key = PlatformUtils.isDesktop ? null : GlobalKey();
+  final _key = GlobalKey();
 
   void _showButtonMenu(TapUpDetails details, T value) {
     final thisOffset = details.globalPosition - details.localPosition;
-    final double dx;
-    if (PlatformUtils.isDesktop) {
-      dx = details.globalPosition.dx + 1;
-    } else {
-      final thisBox = context.findRenderObject();
-      final titleBox = _key!.currentContext!.findRenderObject() as RenderBox;
-      final titleOffset = titleBox.localToGlobal(.zero, ancestor: thisBox);
-      dx = thisOffset.dx + titleOffset.dx;
-    }
+    final thisBox = context.findRenderObject();
+    final titleBox = _key.currentContext!.findRenderObject() as RenderBox;
+    final titleOffset = titleBox.localToGlobal(.zero, ancestor: thisBox);
+    final dx = thisOffset.dx + titleOffset.dx;
     showMenu<T>(
       context: context,
       position: RelativeRect.fromLTRB(dx, thisOffset.dy + 5, dx, 0),

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import 'package:PiliPlus/common/widgets/loading_widget/http_error.dart';
 import 'package:PiliPlus/common/widgets/loading_widget/loading_widget.dart';
@@ -7,10 +6,10 @@ import 'package:PiliPlus/common/widgets/scaffold/simple_scaffold.dart';
 import 'package:PiliPlus/common/widgets/view_sliver_safe_area.dart';
 import 'package:PiliPlus/utils/device_utils.dart';
 import 'package:PiliPlus/utils/dlna_utils.dart';
-import 'package:PiliPlus/utils/permission_handler.dart';
 import 'package:dlna_dart/dlna.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:permission_handler_platform_interface/permission_handler_platform_interface.dart';
 
 class DLNAPage extends StatefulWidget {
   const DLNAPage({super.key});
@@ -50,8 +49,11 @@ class _DLNAPageState extends State<DLNAPage> {
     }
     try {
       // PiliPlus targets API 37; older systems do not require this permission.
-      if (Platform.isAndroid && DeviceUtils.sdkInt >= 37) {
-        final status = await Permission.accessLocalNetwork.request();
+      if (DeviceUtils.sdkInt >= 37) {
+        const permission = Permission.accessLocalNetwork;
+        final statuses = await PermissionHandlerPlatform.instance
+            .requestPermissions([permission]);
+        final status = statuses[permission] ?? PermissionStatus.denied;
         if (!mounted) return;
         _permissionStatus = status;
         if (!status.isGranted) return;
@@ -122,7 +124,9 @@ class _DLNAPageState extends State<DLNAPage> {
               ? '局域网权限未授权，请在系统设置中允许附近的设备，返回后点击搜索'
               : '需要局域网权限才能搜索投屏设备',
           btnText: permanentlyDenied ? '前往设置' : '授予权限',
-          onReload: permanentlyDenied ? openAppSettings : _onSearch,
+          onReload: permanentlyDenied
+              ? PermissionHandlerPlatform.instance.openAppSettings
+              : _onSearch,
         );
       }
       return HttpError(

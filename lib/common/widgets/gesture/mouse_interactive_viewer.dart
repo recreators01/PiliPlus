@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show clampDouble;
@@ -26,8 +25,6 @@ class MouseInteractiveViewer extends StatefulWidget {
     this.pointerSignalFallback,
     this.onPointerPanZoomUpdate,
     this.onPointerPanZoomEnd,
-    this.onPointerUp,
-    this.onPointerCancel,
     required this.onPointerDown,
     required this.onPanEnd,
     required this.onPanStart,
@@ -63,8 +60,6 @@ class MouseInteractiveViewer extends StatefulWidget {
   final PointerSignalEventListener? pointerSignalFallback;
   final PointerPanZoomUpdateEventListener? onPointerPanZoomUpdate;
   final PointerPanZoomEndEventListener? onPointerPanZoomEnd;
-  final PointerUpEventListener? onPointerUp;
-  final PointerCancelEventListener? onPointerCancel;
   final PointerDownEventListener onPointerDown;
   final GestureScaleEndCallback onPanEnd;
   final GestureScaleStartCallback onPanStart;
@@ -97,8 +92,8 @@ class _MouseInteractiveViewerState extends State<MouseInteractiveViewer>
   double _currentRotation = 0.0;
   _GestureType? _gestureType;
 
-  static final gestureSettings = DeviceGestureSettings(
-    touchSlop: Platform.isIOS ? 9 : 4,
+  static const gestureSettings = DeviceGestureSettings(
+    touchSlop: 4,
   );
 
   late final ScaleGestureRecognizer _scaleGestureRecognizer;
@@ -694,8 +689,6 @@ class _MouseInteractiveViewerState extends State<MouseInteractiveViewer>
       behavior: HitTestBehavior.opaque,
       onPointerSignal: _receivedPointerSignal,
       onPointerDown: widget.onPointerDown,
-      onPointerUp: widget.onPointerUp,
-      onPointerCancel: widget.onPointerCancel,
       onPointerPanZoomStart: _scaleGestureRecognizer.addPointerPanZoom,
       onPointerPanZoomUpdate: widget.onPointerPanZoomUpdate,
       onPointerPanZoomEnd: widget.onPointerPanZoomEnd,

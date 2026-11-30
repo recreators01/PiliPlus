@@ -69,9 +69,27 @@ import 'package:PiliPlus/pages/video/view.dart';
 import 'package:PiliPlus/pages/webview/view.dart';
 import 'package:PiliPlus/pages/whisper/view.dart';
 import 'package:PiliPlus/pages/whisper_detail/view.dart';
+import 'package:PiliPlus/router/player_page_route.dart';
+import 'package:flutter/widgets.dart' show Route, RouteSettings;
 import 'package:get/get.dart';
 
 class Routes {
+  static Route<dynamic> generate(RouteSettings settings) {
+    final route = PageRedirect(settings: settings).page<dynamic>();
+    final path = Uri.parse(route.settings.name!).path;
+    if (path == '/videoV' || path == '/liveRoom') {
+      return PlayerPageRoute<dynamic>(
+        page: route.page!,
+        settings: route.settings,
+        parameter: route.parameter,
+        binding: route.binding,
+        bindings: route.bindings,
+        middlewares: route.middlewares,
+      );
+    }
+    return route;
+  }
+
   static final List<GetPage<dynamic>> getPages = [
     GetPage(name: '/', page: () => const MainApp()),
     // 首页(推荐)

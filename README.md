@@ -20,8 +20,6 @@
 <img src="assets/screenshots/174shots_so.png" width="32%" alt="home" />
 <img src="assets/screenshots/850shots_so.png" width="32%" alt="home" />
 <br/>
-<img src="assets/screenshots/main_screen.png" width="96%" alt="home" />
-<br/>
 </div>
 
 
@@ -29,13 +27,7 @@
 
 ## 适配平台
 
-- [x] Android
-- [x] iOS
-- [x] Pad
-- [x] Windows
-- [x] Linux
-
-[![Packaging status](https://repology.org/badge/vertical-allrepos/piliplus.svg)](https://repology.org/project/piliplus/versions)
+- [x] Android 13 及以上手机与平板（仅 arm64-v8a）
 
 ## refactor
 
@@ -52,7 +44,6 @@
 - [x] 播放音频
 - [x] 跳过番剧片头/片尾
 - [x] 安卓端 `loudnorm` 适配 by [@My-Responsitories](https://github.com/My-Responsitories)
-- [x] Win/Mac 支持极验、短信登录 by [@My-Responsitories](https://github.com/My-Responsitories)
 - [x] 视频截取动图 by [@My-Responsitories](https://github.com/My-Responsitories)
 - [x] AI 原声翻译
 - [x] SuperChat
@@ -84,7 +75,6 @@
 - [x] 滑动跳转预览视频缩略图
 - [x] Live Photo
 - [x] 复制/移动/排序收藏夹/稍后再看视频
-- [x] 超分辨率
 - [x] 合并弹幕
 - [x] 会员彩色弹幕
 - [x] 播放全部/继续播放/倒序播放
@@ -215,7 +205,7 @@
 
 ## 下载
 
-可以从 [Releases](https://github.com/bggRGjQaUbCoE/PiliPlus/releases) 下载，或克隆仓库拉取代码后在本地编译。
+可以从 [Releases](https://github.com/bggRGjQaUbCoE/PiliPlus/releases) 下载 Android arm64-v8a APK，或克隆仓库后使用 Flutter 3.47.9 与 Android SDK 37 本地构建。
 
 <br/>
 
@@ -236,7 +226,7 @@
 
 - [bilibili-API-collect](https://github.com/SocialSisterYi/bilibili-API-collect)
 - [flutter_meedu_videoplayer](https://github.com/zezo357/flutter_meedu_videoplayer)
-- [media-kit](https://github.com/media-kit/media-kit)
+- [AndroidX Media3](https://github.com/androidx/media)
 - [dio](https://pub.dev/packages/dio)
 - 等等
 

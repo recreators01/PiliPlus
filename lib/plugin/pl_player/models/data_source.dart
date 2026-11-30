@@ -3,18 +3,21 @@ import 'package:path/path.dart' as path;
 
 sealed class DataSource {
   final String videoSource;
+  final List<String> videoSources;
   final String? audioSource;
 
   DataSource({
     required this.videoSource,
     required this.audioSource,
-  });
+    List<String>? videoSources,
+  }) : videoSources = videoSources ?? [videoSource];
 }
 
 class NetworkSource extends DataSource {
   NetworkSource({
     required super.videoSource,
     required super.audioSource,
+    super.videoSources,
   });
 }
 

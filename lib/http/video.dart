@@ -246,7 +246,6 @@ abstract final class VideoHttp {
     required bool tryLook,
     required VideoType videoType,
     String? language,
-    bool voiceBalance = false,
     bool fallback = false,
   }) async {
     final dmImgStr = Utils.base64EncodeRandomString(16, 64);
@@ -262,7 +261,7 @@ abstract final class VideoHttp {
       'fnval': 4048,
       'fourk': 1,
       'fnver': 0,
-      'voice_balance': voiceBalance ? 1 : 0,
+      'voice_balance': 0,
       'gaia_source': 'pre-load',
       'isGaiaAvoided': true,
       'web_location': 1315873,
@@ -317,7 +316,6 @@ abstract final class VideoHttp {
                 tryLook: tryLook,
                 videoType: videoType,
                 language: language,
-                voiceBalance: voiceBalance,
                 fallback: true,
               );
             } else {
@@ -353,7 +351,6 @@ abstract final class VideoHttp {
           tryLook: tryLook,
           videoType: .pgc,
           language: language,
-          voiceBalance: voiceBalance,
           fallback: fallback,
         );
       }

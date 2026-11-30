@@ -28,14 +28,27 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.piliplus"
-        minSdk = flutter.minSdkVersion
+        applicationId = "com.test.piliplus"
+        minSdk = 33
         targetSdk = 37
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        ndk {
+            abiFilters.add("arm64-v8a")
+        }
     }
 
-    packagingOptions.jniLibs.useLegacyPackaging = true
+    packagingOptions.jniLibs.apply {
+        useLegacyPackaging = true
+        excludes.addAll(
+            listOf(
+                "lib/armeabi-v7a/**",
+                "lib/x86/**",
+                "lib/x86_64/**",
+            ),
+        )
+    }
 
     val keyProperties = Properties().also {
         val properties = rootProject.file("key.properties")
@@ -89,6 +102,13 @@ android {
             (output as ApkVariantOutputImpl).versionCodeOverride = flutter.versionCode
         }
     }
+}
+
+dependencies {
+    val media3Version = "1.11.1"
+    implementation("androidx.media3:media3-exoplayer:$media3Version")
+    implementation("androidx.media3:media3-exoplayer-hls:$media3Version")
+    implementation("androidx.media3:media3-exoplayer-dash:$media3Version")
 }
 
 kotlin {

@@ -10,7 +10,6 @@ import 'package:PiliPlus/common/widgets/refresh_layout.dart';
 import 'package:PiliPlus/common/widgets/scroll_behavior.dart';
 import 'package:PiliPlus/common/widgets/scroll_physics.dart'
     show BouncingScrollPhysicsExt;
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:extended_nested_scroll_view/refresh.dart';
 import 'package:flutter/foundation.dart' show clampDouble;
@@ -536,20 +535,6 @@ class RefreshIndicatorState extends State<RefreshIndicator>
             ),
     );
 
-    if (PlatformUtils.isDarwin) {
-      if (widget.isClampingScrollPhysics) {
-        return ScrollConfiguration(
-          behavior: RefreshScrollBehavior(
-            scrollPhysics: RefreshScrollPhysicsIOS(
-              parent: const RangeMaintainingScrollPhysics(),
-              onDrag: _onDrag,
-            ),
-          ),
-          child: child,
-        );
-      }
-      return child;
-    }
     return ScrollConfiguration(
       behavior: RefreshScrollBehavior(
         scrollPhysics: RefreshScrollPhysics(
