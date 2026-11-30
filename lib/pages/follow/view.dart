@@ -13,7 +13,6 @@ import 'package:PiliPlus/pages/follow/controller.dart';
 import 'package:PiliPlus/pages/follow_tag_sort/view.dart';
 import 'package:PiliPlus/utils/bili_utils.dart';
 import 'package:PiliPlus/utils/parse_int.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/request_utils.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
@@ -176,9 +175,6 @@ class _FollowPageState extends State<FollowPage>
                         Feedback.forLongPress(context);
                         _onHandleTag(index, item);
                       },
-                      onSecondaryTap: PlatformUtils.isMobile
-                          ? null
-                          : () => _onHandleTag(index, item),
                       child: Tab(
                         child: Row(
                           children: [

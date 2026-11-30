@@ -1,15 +1,12 @@
 import 'dart:async' show FutureOr;
 import 'dart:convert' show utf8, jsonDecode;
-import 'dart:io';
 import 'dart:typed_data' show Uint8List;
 
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/dialog/simple_dialog_option.dart';
 import 'package:PiliPlus/utils/config_archive.dart';
 import 'package:PiliPlus/utils/date_utils.dart';
-import 'package:PiliPlus/utils/extension/file_ext.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage_utils.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:archive/archive.dart';
@@ -213,41 +210,21 @@ Future<void> _exportAllDataToArchive() async {
   final name =
       'piliplus_data_'
       '${DateFormatUtils.only0_9.format(DateTime.now())}.zip';
-  if (PlatformUtils.isDesktop) {
-    final path = await FilePicker.saveFile(
-      fileName: name,
-      bytes: Uint8List(0),
-    );
-    if (path == null) {
-      SmartDialog.showToast("取消保存");
-      return;
-    }
-    try {
-      final out = OutputFileStream(path.toFilePath());
-      ConfigArchive.export(out);
-      await out.close();
-    } catch (e) {
-      SmartDialog.showToast('导出失败：$e');
-      File.fromUri(path).tryDel();
-      return;
-    }
-  } else {
-    final out = OutputMemoryStream();
-    try {
-      ConfigArchive.export(out);
-    } catch (e) {
-      out.closeSync();
-      SmartDialog.showToast('导出失败：$e');
-      return;
-    }
-    final path = await FilePicker.saveFile(
-      fileName: name,
-      bytes: out.getBytes(),
-    );
+  final out = OutputMemoryStream();
+  try {
+    ConfigArchive.export(out);
+  } catch (e) {
     out.closeSync();
-    if (path == null) {
-      SmartDialog.showToast("取消保存");
-    }
+    SmartDialog.showToast('导出失败：$e');
+    return;
+  }
+  final path = await FilePicker.saveFile(
+    fileName: name,
+    bytes: out.getBytes(),
+  );
+  out.closeSync();
+  if (path == null) {
+    SmartDialog.showToast("取消保存");
   }
 }
 

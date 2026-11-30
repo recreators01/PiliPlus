@@ -19,7 +19,6 @@ import 'package:PiliPlus/utils/duration_utils.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
 import 'package:PiliPlus/utils/path_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -126,14 +125,7 @@ class DetailItem extends StatelessWidget {
                     child: const Text('空降片段'),
                   ),
                 if (entry.isCompleted) ...[
-                  if (entry.ep != null)
-                    DialogOption(
-                      onPressed: () => _onUpdate(
-                        () => downloadService.updatePgcSegmentsAndVolume(entry),
-                      ),
-                      child: const Text('更新空降、音量均衡'),
-                    )
-                  else ...[
+                  if (entry.ep == null)
                     DialogOption(
                       onPressed: () => _onUpdate(
                         () => downloadService.updateUgcSeasonInfo(
@@ -143,19 +135,11 @@ class DetailItem extends StatelessWidget {
                       ),
                       child: const Text('更新合集信息'),
                     ),
-                    DialogOption(
-                      onPressed: () => _onUpdate(
-                        () => downloadService.updateUgcSegments(entry),
-                      ),
-                      child: const Text('更新空降片段'),
-                    ),
-                    DialogOption(
-                      onPressed: () => _onUpdate(
-                        () => downloadService.updateUgcVolume(entry),
-                      ),
-                      child: const Text('更新音量均衡'),
-                    ),
-                  ],
+                  DialogOption(
+                    onPressed: () =>
+                        _onUpdate(() => downloadService.updateSegments(entry)),
+                    child: const Text('更新空降片段'),
+                  ),
                   DialogOption(
                     onPressed: () =>
                         _onUpdate(() => downloadService.updatePlayInfo(entry)),
@@ -215,7 +199,6 @@ class DetailItem extends StatelessWidget {
           }
         },
         onLongPress: onLongPress,
-        onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: Style.safeSpace,

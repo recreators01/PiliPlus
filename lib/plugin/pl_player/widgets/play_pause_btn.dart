@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:PiliPlus/plugin/pl_player/controller.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:media_kit/media_kit.dart';
 
 class PlayOrPauseButton extends StatefulWidget {
   final PlPlayerController plPlayerController;
@@ -20,19 +19,21 @@ class PlayOrPauseButtonState extends State<PlayOrPauseButton>
     with SingleTickerProviderStateMixin {
   late final AnimationController controller;
   late final StreamSubscription<bool> subscription;
-  late Player player;
+  late bool _playbackActive;
 
   @override
   void initState() {
     super.initState();
-    player = widget.plPlayerController.videoPlayerController!;
+    final player = widget.plPlayerController.videoPlayerController!;
+    _playbackActive = player.state.playbackActive;
     controller = AnimationController(
       vsync: this,
-      value: player.state.playing ? 1 : 0,
+      value: _playbackActive ? 1 : 0,
       duration: const Duration(milliseconds: 200),
     );
-    subscription = player.stream.playing.listen((playing) {
-      if (playing) {
+    subscription = player.stream.playbackActive.listen((playbackActive) {
+      setState(() => _playbackActive = playbackActive);
+      if (playbackActive) {
         controller.forward();
       } else {
         controller.reverse();
@@ -57,7 +58,7 @@ class PlayOrPauseButtonState extends State<PlayOrPauseButton>
         onTap: widget.plPlayerController.onDoubleTapCenter,
         child: Center(
           child: AnimatedIcon(
-            semanticLabel: player.state.playing ? '暂停' : '播放',
+            semanticLabel: _playbackActive ? '暂停' : '播放',
             progress: controller,
             icon: AnimatedIcons.play_pause,
             color: Colors.white,

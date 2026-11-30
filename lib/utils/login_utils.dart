@@ -1,13 +1,10 @@
 import 'dart:async' show FutureOr;
-import 'dart:io' show Platform;
 
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/http/user.dart';
-import 'package:PiliPlus/main.dart' show webViewEnvironment;
 import 'package:PiliPlus/services/account_service.dart';
 import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/accounts/account.dart';
-import 'package:PiliPlus/utils/linux_cookie_manager.dart';
 import 'package:PiliPlus/utils/request_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
@@ -20,16 +17,13 @@ import 'package:get/get.dart';
 
 abstract final class LoginUtils {
   static FutureOr setWebCookie([Account? account]) {
-    if (Platform.isLinux) return null;
     final cookies = (account ?? Accounts.main).cookieJar.toList();
-    final webManager = web.CookieManager.instance(
-      webViewEnvironment: webViewEnvironment,
-    );
+    final webManager = web.CookieManager.instance();
     return Future.wait(
       cookies.map(
         (cookie) => webManager.setCookie(
           url: web.WebUri(
-            '${Platform.isWindows ? 'https://' : ''}${cookie.domain}',
+            '${cookie.domain}',
           ),
           name: cookie.name,
           value: cookie.value,
@@ -84,12 +78,7 @@ abstract final class LoginUtils {
       ..isLogin.value = false;
 
     return Future.wait([
-      if (Platform.isLinux)
-        LinuxCookieManager.deleteAllCookies()
-      else
-        web.CookieManager.instance(
-          webViewEnvironment: webViewEnvironment,
-        ).deleteAllCookies(),
+      web.CookieManager.instance().deleteAllCookies(),
       GStorage.userInfo.delete('userInfoCache'),
     ]);
   }

@@ -1,6 +1,5 @@
 import 'dart:async' show Timer;
 import 'dart:convert' show utf8;
-import 'dart:io' show Platform;
 import 'dart:typed_data' show Uint8List;
 
 import 'package:PiliPlus/common/widgets/button/icon_button.dart';
@@ -13,17 +12,12 @@ import 'package:PiliPlus/http/danmaku.dart';
 import 'package:PiliPlus/http/danmaku_block.dart';
 import 'package:PiliPlus/http/live.dart';
 import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/http/video.dart';
-import 'package:PiliPlus/models/common/super_resolution_type.dart';
 import 'package:PiliPlus/models/common/video/base_quality.dart';
 import 'package:PiliPlus/models/common/video/cdn_type.dart';
 import 'package:PiliPlus/models/common/video/video_decode_type.dart';
 import 'package:PiliPlus/models/video/play/url.dart';
-import 'package:PiliPlus/models_new/video/video_play_info/subtitle.dart';
 import 'package:PiliPlus/pages/common/common_intro_controller.dart';
 import 'package:PiliPlus/pages/danmaku/danmaku_model.dart';
-import 'package:PiliPlus/pages/setting/models/play_settings.dart'
-    show showPlayerVolumeDialog;
 import 'package:PiliPlus/pages/setting/widgets/popup_item.dart';
 import 'package:PiliPlus/pages/setting/widgets/select_dialog.dart';
 import 'package:PiliPlus/pages/video/controller.dart';
@@ -34,18 +28,16 @@ import 'package:PiliPlus/pages/video/introduction/ugc/widgets/action_item.dart';
 import 'package:PiliPlus/pages/video/introduction/ugc/widgets/menu_row.dart';
 import 'package:PiliPlus/pages/video/widgets/header_mixin.dart';
 import 'package:PiliPlus/plugin/pl_player/controller.dart';
+import 'package:PiliPlus/plugin/pl_player/media3/media3_player.dart';
 import 'package:PiliPlus/plugin/pl_player/models/data_source.dart';
 import 'package:PiliPlus/plugin/pl_player/models/play_repeat.dart';
 import 'package:PiliPlus/services/shutdown_timer_service.dart'
     show shutdownTimerService, ShutdownPanel;
 import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/android/android_helper.dart';
-import 'package:PiliPlus/utils/connectivity_utils.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/image_utils.dart';
-import 'package:PiliPlus/utils/ios/pip_helper.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
@@ -66,7 +58,6 @@ import 'package:hive_ce/hive.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart' hide showBottomSheet;
-import 'package:media_kit/media_kit.dart' show NativePlayer;
 
 mixin TimeBatteryMixin<T extends StatefulWidget> on State<T> {
   PlPlayerController get plPlayerController;
@@ -464,46 +455,6 @@ class HeaderControlState extends State<HeaderControl>
                     title: const Text('重载视频', style: titleStyle),
                   ),
                 ],
-                PopupListTile<SuperResolutionType>(
-                  dense: true,
-                  leading: const Icon(
-                    Icons.stay_current_landscape_outlined,
-                    size: 20,
-                  ),
-                  title: const Text('超分辨率', style: titleStyle),
-                  titleStyle: theme.textTheme.bodyLarge,
-                  value: () {
-                    final value = plPlayerController.superResolutionType.value;
-                    return (value, value.label);
-                  },
-                  itemBuilder: (_) => enumItemBuilder(
-                    SuperResolutionType.values,
-                  ),
-                  onSelected: (value, setState) {
-                    plPlayerController.setShader(value);
-                    setState();
-                  },
-                  descPosType: .subtitle,
-                  descStyle: subTitleStyle,
-                ),
-                if (PlatformUtils.isMobile)
-                  if (plPlayerController.videoPlayerController
-                      case final player?)
-                    Builder(
-                      builder: (context) => ListTile(
-                        dense: true,
-                        leading: const Icon(Icons.volume_up, size: 20),
-                        title: const Text('播放器音量'),
-                        subtitle: Text(
-                          '当前: ${Pref.playerVolume.toStringAsFixed(0)}%',
-                        ),
-                        onTap: () => showPlayerVolumeDialog(
-                          context,
-                          () => (context as Element).markNeedsBuild(),
-                          onChanged: player.setVolume,
-                        ),
-                      ),
-                    ),
                 if (!isFileSource)
                   ListTile(
                     dense: true,
@@ -535,20 +486,6 @@ class HeaderControlState extends State<HeaderControl>
                   child: Row(
                     spacing: 10,
                     children: [
-                      if (PlatformUtils.isDesktop) ...[
-                        ActionIconItem(
-                          tooltip: '向左旋转',
-                          onTap: () => videoDetailCtr.rotate = videoDetailCtr
-                              .calcRotate(-90),
-                          iconData: Icons.rotate_left,
-                        ),
-                        ActionIconItem(
-                          tooltip: '向右旋转',
-                          onTap: () => videoDetailCtr.rotate = videoDetailCtr
-                              .calcRotate(90),
-                          iconData: Icons.rotate_right,
-                        ),
-                      ],
                       Obx(
                         () => ActionRowLineItem(
                           text: " 左右翻转 ",
@@ -579,35 +516,22 @@ class HeaderControlState extends State<HeaderControl>
                               onTap: () {
                                 plPlayerController.onlyPlayAudio.value =
                                     !onlyPlayAudio;
-                                final player =
-                                    plPlayerController.videoPlayerController!;
-                                if (onlyPlayAudio &&
-                                    player.state.tracks.video.length <= 2) {
-                                  videoDetailCtr.playerInit();
-                                } else {
-                                  player.setProperty(
-                                    'file-local-options/vid',
-                                    onlyPlayAudio ? 'auto' : 'no',
-                                  );
-                                }
+                                videoDetailCtr.playerInit();
                               },
                               text: " 听视频 ",
                               selectStatus: onlyPlayAudio,
                             );
                           },
                         ),
-                      if (PlatformUtils.isMobile)
-                        Obx(
-                          () => ActionRowLineItem(
-                            iconData: Icons.play_circle_outline,
-                            onTap:
-                                plPlayerController.setContinuePlayInBackground,
-                            text: " 后台播放 ",
-                            selectStatus: plPlayerController
-                                .continuePlayInBackground
-                                .value,
-                          ),
+                      Obx(
+                        () => ActionRowLineItem(
+                          iconData: Icons.play_circle_outline,
+                          onTap: plPlayerController.setContinuePlayInBackground,
+                          text: " 后台播放 ",
+                          selectStatus:
+                              plPlayerController.continuePlayInBackground.value,
                         ),
+                      ),
                     ],
                   ),
                 ),
@@ -702,28 +626,16 @@ class HeaderControlState extends State<HeaderControl>
                   onTap: () async {
                     Get.back();
                     try {
-                      final result = await FilePicker.pickFile(
-                        type: .custom,
-                        allowedExtensions: SubtitleUtils.exts,
+                      await videoDetailCtr.importSubtitle(
+                        FilePicker.pickFile(
+                          type: .custom,
+                          allowedExtensions: SubtitleUtils.exts,
+                        ).then((result) {
+                          final file = result?.xFile;
+                          if (file == null) return null;
+                          return (path: file.path, fileName: file.name);
+                        }),
                       );
-                      if (result != null) {
-                        final file = result.xFile;
-                        final path = file.path;
-                        final name = file.name;
-                        final length = videoDetailCtr.subtitles.length;
-                        await videoDetailCtr.loadFileSubtitle(
-                          path: path,
-                          fileName: name,
-                        );
-                        videoDetailCtr.subtitles.add(
-                          Subtitle(
-                            id: null,
-                            lan: '',
-                            lanDoc: name.split('.').firstOrNull ?? name,
-                          ),
-                        );
-                        await videoDetailCtr.setSubtitle(length + 1);
-                      }
                     } catch (e) {
                       SmartDialog.showToast('加载失败: $e');
                     }
@@ -732,7 +644,9 @@ class HeaderControlState extends State<HeaderControl>
                   title: const Text('加载字幕', style: titleStyle),
                 ),
                 if (!videoDetailCtr.isFileSource &&
-                    videoDetailCtr.subtitles.isNotEmpty)
+                    videoDetailCtr.subtitles.any(
+                      (item) => item.subtitleUrl?.isNotEmpty == true,
+                    ))
                   ListTile(
                     dense: true,
                     onTap: () {
@@ -770,17 +684,32 @@ class HeaderControlState extends State<HeaderControl>
     );
   }
 
-  static void showPlayerInfo(
+  static Future<void> showPlayerInfo(
     BuildContext context, {
-    required NativePlayer player,
-  }) {
-    final hwdec = player.getProperty('hwdec-current');
-    final volume = player.getProperty('volume');
+    required Media3Player player,
+  }) async {
+    final info = await player.inspect();
+    if (!context.mounted) return;
+    final selectedTracks = info.tracks
+        .where((track) => track.selected)
+        .map((track) => track.toString())
+        .join('\n');
+    final allTracks = info.tracks.map((track) => track.toString()).join('\n');
     showDialog(
       context: context,
       builder: (context) {
-        final state = player.state;
         final colorScheme = ColorScheme.of(context);
+        final decoderInfo =
+            'Video: ${info.videoDecoder ?? '-'}\n'
+            'Audio: ${info.audioDecoder ?? '-'}\n'
+            'Hardware preferred: ${info.hardwareDecoding}';
+        final mediaInfo =
+            'Video: ${info.videoUri ?? '-'}\n'
+            'Audio: ${info.audioUri ?? '-'}';
+        final playbackInfo =
+            'position: ${info.position}\n'
+            'duration: ${info.duration}\n'
+            'buffered: ${info.buffered}';
         return AlertDialog(
           title: const Text('播放信息'),
           contentPadding: const EdgeInsets.only(top: 16),
@@ -793,63 +722,59 @@ class HeaderControlState extends State<HeaderControl>
                   children: [
                     ListTile(
                       dense: true,
-                      title: const Text("Resolution"),
-                      subtitle: Text('${state.width}x${state.height}'),
+                      title: const Text('Engine'),
+                      subtitle: Text('${info.engine} ${info.version}'),
                       onTap: () => Utils.copyText(
-                        'Resolution\n${state.width}x${state.height}',
+                        'Engine\n${info.engine} ${info.version}',
                       ),
                     ),
                     ListTile(
                       dense: true,
-                      title: const Text("VideoParams"),
-                      subtitle: Text(state.videoParams.toString()),
+                      title: const Text('Resolution'),
+                      subtitle: Text(info.videoSize),
                       onTap: () =>
-                          Utils.copyText('VideoParams\n${state.videoParams}'),
+                          Utils.copyText('Resolution\n${info.videoSize}'),
                     ),
                     ListTile(
                       dense: true,
-                      title: const Text("AudioParams"),
-                      subtitle: Text(state.audioParams.toString()),
-                      onTap: () =>
-                          Utils.copyText('AudioParams\n${state.audioParams}'),
+                      title: const Text('Decoders'),
+                      subtitle: Text(decoderInfo),
+                      onTap: () => Utils.copyText('Decoders\n$decoderInfo'),
                     ),
                     ListTile(
                       dense: true,
-                      title: const Text("Media"),
-                      subtitle: Text(state.playlist.toString()),
-                      onTap: () => Utils.copyText('Media\n${state.playlist}'),
+                      title: const Text('Selected tracks'),
+                      subtitle: Text(
+                        selectedTracks.isEmpty ? '-' : selectedTracks,
+                      ),
+                      onTap: () => Utils.copyText(
+                        'Selected tracks\n'
+                        '${selectedTracks.isEmpty ? '-' : selectedTracks}',
+                      ),
                     ),
                     ListTile(
                       dense: true,
-                      title: const Text("AudioTrack"),
-                      subtitle: Text(state.track.audio.toString()),
-                      onTap: () =>
-                          Utils.copyText('AudioTrack\n${state.track.audio}'),
+                      title: const Text('All tracks'),
+                      subtitle: Text(allTracks.isEmpty ? '-' : allTracks),
+                      onTap: () => Utils.copyText(
+                        'All tracks\n${allTracks.isEmpty ? '-' : allTracks}',
+                      ),
                     ),
                     ListTile(
                       dense: true,
-                      title: const Text("VideoTrack"),
-                      subtitle: Text(state.track.video.toString()),
-                      onTap: () =>
-                          Utils.copyText('VideoTrack\n${state.track.video}'),
+                      title: const Text('Media'),
+                      subtitle: Text(
+                        mediaInfo,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onTap: () => Utils.copyText(mediaInfo),
                     ),
                     ListTile(
                       dense: true,
-                      title: const Text("rate"),
-                      subtitle: Text(state.rate.toString()),
-                      onTap: () => Utils.copyText('rate\n${state.rate}'),
-                    ),
-                    ListTile(
-                      dense: true,
-                      title: const Text("Volume"),
-                      subtitle: Text(volume),
-                      onTap: () => Utils.copyText('Volume\n$volume'),
-                    ),
-                    ListTile(
-                      dense: true,
-                      title: const Text('hwdec'),
-                      subtitle: Text(hwdec),
-                      onTap: () => Utils.copyText('hwdec\n$hwdec'),
+                      title: const Text('Playback'),
+                      subtitle: Text(playbackInfo),
+                      onTap: () => Utils.copyText(playbackInfo),
                     ),
                   ],
                 ),
@@ -872,15 +797,13 @@ class HeaderControlState extends State<HeaderControl>
 
   /// 选择画质
   void showSetVideoQa() {
-    if (videoInfo.dash == null) {
+    final options = videoInfo.videoQualityOptions;
+    if (options.isEmpty) {
       SmartDialog.showToast('当前视频不支持选择画质');
       return;
     }
     final VideoQuality? currentVideoQa = videoDetailCtr.currentVideoQa.value;
     if (currentVideoQa == null) return;
-
-    final List<FormatItem> videoFormat = videoInfo.supportFormats!;
-    final availableQa = videoInfo.dash!.video!.availableVideoQualities;
 
     showBottomSheet(
       (context, setState) {
@@ -916,51 +839,30 @@ class HeaderControlState extends State<HeaderControl>
                   ),
                 ),
                 SliverList.builder(
-                  itemCount: videoFormat.length,
+                  itemCount: options.length,
                   itemBuilder: (context, index) {
-                    final item = videoFormat[index];
-                    final isCurr = currentVideoQa.code == item.quality;
+                    final item = options[index];
+                    final isCurr = currentVideoQa.code == item.code;
                     return ListTile(
                       dense: true,
-                      onTap: () async {
-                        if (isCurr) {
-                          return;
-                        }
+                      onTap: () {
                         Get.back();
-                        final int quality = item.quality!;
-                        final newQa = VideoQuality.fromCode(quality);
-                        videoDetailCtr
-                          ..plPlayerController.cacheVideoQa = newQa.code
-                          ..currentVideoQa.value = newQa
-                          ..updatePlayer();
-
-                        SmartDialog.showToast("画质已变为：${newQa.desc}");
-
-                        // update
-                        if (!plPlayerController.tempPlayerConf) {
-                          setting.put(
-                            await ConnectivityUtils.isWiFi
-                                ? SettingBoxKey.defaultVideoQa
-                                : SettingBoxKey.defaultVideoQaCellular,
-                            quality,
-                          );
-                        }
+                        videoDetailCtr.selectVideoQuality(item.code);
                       },
                       // 可能包含会员解锁画质
-                      enabled: availableQa.contains(item.quality),
+                      enabled: item.enabled,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 20,
                       ),
-                      title: Text(item.newDesc!),
+                      title: Text(item.label),
                       trailing: isCurr
                           ? Icon(
                               Icons.done,
                               color: theme.colorScheme.primary,
                             )
-                          : Text(
-                              item.format!,
-                              style: subTitleStyle,
-                            ),
+                          : item.format == null
+                          ? null
+                          : Text(item.format!, style: subTitleStyle),
                     );
                   },
                 ),
@@ -1002,7 +904,7 @@ class HeaderControlState extends State<HeaderControl>
                     final isCurr = currentAudioQa.code == item.id;
                     return ListTile(
                       dense: true,
-                      onTap: () async {
+                      onTap: () {
                         if (isCurr) {
                           return;
                         }
@@ -1018,12 +920,7 @@ class HeaderControlState extends State<HeaderControl>
 
                         // update
                         if (!plPlayerController.tempPlayerConf) {
-                          setting.put(
-                            await ConnectivityUtils.isWiFi
-                                ? SettingBoxKey.defaultAudioQa
-                                : SettingBoxKey.defaultAudioQaCellular,
-                            quality,
-                          );
+                          setting.put(SettingBoxKey.defaultAudioQa, quality);
                         }
                       },
                       contentPadding: const EdgeInsets.symmetric(
@@ -1055,9 +952,9 @@ class HeaderControlState extends State<HeaderControl>
   void showSetDecodeFormats() {
     final firstCode = videoDetailCtr.firstVideo.quality.code;
     // 当前视频可用的解码格式
-    final videoFormat = videoInfo.supportFormats!;
-
-    final list = videoFormat.firstWhere((e) => e.quality == firstCode).codecs;
+    final list = videoInfo.supportFormats
+        ?.firstWhereOrNull((e) => e.quality == firstCode)
+        ?.codecs;
     if (list == null) {
       SmartDialog.showToast('当前视频不支持选择解码格式');
       return;
@@ -1122,11 +1019,17 @@ class HeaderControlState extends State<HeaderControl>
   }
 
   void onExportSubtitle() {
+    final subtitles = [
+      for (final item in videoDetailCtr.subtitles)
+        if (item.subtitleUrl case final url? when url.isNotEmpty) (item, url),
+    ];
+    final videoDetail = introController.videoDetail.value;
+    final namePrefix =
+        '${videoDetail.title}-${videoDetail.owner?.name}(${videoDetail.owner?.mid})-${videoDetailCtr.bvid}-${videoDetailCtr.cid.value}';
     showDialog(
       context: context,
       builder: (context) {
         SubtitleFormat format = .vtt;
-        final subtitles = videoDetailCtr.subtitles;
         final secondary = ColorScheme.of(context).secondary;
         return SimpleDialog(
           clipBehavior: .hardEdge,
@@ -1176,47 +1079,30 @@ class HeaderControlState extends State<HeaderControl>
               ),
             ],
           ),
-          children: List.generate(subtitles.length, (i) {
-            final item = subtitles[i];
+          children: subtitles.map((entry) {
+            final (item, url) = entry;
             return DialogOption(
               onPressed: () async {
                 Get.back();
-                final url = item.subtitleUrl;
-                if (url == null || url.isEmpty) return;
                 try {
+                  final selectedFormat = format;
+                  final name =
+                      '$namePrefix-${item.lanDoc}.${selectedFormat.name}'
+                          .replaceAll('/', '_');
                   final Uint8List bytes;
-                  switch (format) {
+                  switch (selectedFormat) {
                     case .vtt || .srt:
-                      var subtitle = format == .vtt
-                          ? videoDetailCtr.vttSubtitles[i]?.id
-                          : null;
-                      if (subtitle == null) {
-                        final res = await VideoHttp.getSubtitles(
-                          url,
-                          format: format,
-                        );
-                        if (res == null) return;
-                        subtitle = res;
-                        if (format == .vtt) {
-                          videoDetailCtr.vttSubtitles[i] = (
-                            isData: true,
-                            id: res,
-                          );
-                        }
-                      }
+                      final subtitle = await videoDetailCtr.loadOnlineSubtitle(
+                        item,
+                        format: selectedFormat,
+                      );
+                      if (subtitle == null) return;
                       bytes = utf8.encode(subtitle);
                     case .json:
                       final res = await SubtitleUtils.getSubtitle(url);
                       if (res == null) return;
                       bytes = res;
                   }
-                  final videoDetail = introController.videoDetail.value;
-                  final name =
-                      '${videoDetail.title}-${videoDetail.owner?.name}(${videoDetail.owner?.mid})-${videoDetailCtr.bvid}-${videoDetailCtr.cid.value}-${item.lanDoc}.${format.name}'
-                          .replaceAll(
-                            Platform.isWindows ? RegExp(r'[<>:/\\|?*"]') : '/',
-                            '_',
-                          );
                   // Reserved characters may not be used in file names. See: https://docs.microsoft.com/en-us/windows/win32/fileio/naming-a-file#naming-conventions
                   StorageUtils.saveBytes2File(name: name, bytes: bytes);
                 } catch (e, s) {
@@ -1226,7 +1112,7 @@ class HeaderControlState extends State<HeaderControl>
               },
               child: Text(item.lanDoc ?? item.lan),
             );
-          }),
+          }).toList(),
         );
       },
     );
@@ -1614,16 +1500,14 @@ class HeaderControlState extends State<HeaderControl>
   @override
   Widget build(BuildContext context) {
     final isFullScreen = this.isFullScreen;
-    final isFSOrPip = isFullScreen || plPlayerController.isDesktopPip;
+    final isFSOrPip = isFullScreen;
     final showFSActionItem =
         !isFileSource && plPlayerController.showFSActionItem && isFSOrPip;
     showCurrTimeIfNeeded(isFullScreen);
 
     Widget? title;
     if (introController.videoDetail.value.title != null &&
-        (isFullScreen ||
-            ((!horizontalScreen || plPlayerController.isDesktopPip) &&
-                !isPortrait))) {
+        (isFullScreen || (!horizontalScreen && !isPortrait))) {
       title = Padding(
         key: titleKey,
         padding: isPortrait
@@ -1699,8 +1583,7 @@ class HeaderControlState extends State<HeaderControl>
                         plPlayerController.onPopInvokedWithResult(false, null),
                   ),
                 ),
-                if (!plPlayerController.isDesktopPip &&
-                    (!isFullScreen || !isPortrait))
+                if (!isFullScreen || !isPortrait)
                   SizedBox(
                     width: btnWidth,
                     height: btnHeight,
@@ -1722,32 +1605,6 @@ class HeaderControlState extends State<HeaderControl>
               children: [
                 // show current datetime
                 ...?timeBatteryWidgets,
-                if (PlatformUtils.isDesktop && !plPlayerController.isDesktopPip)
-                  Obx(() {
-                    final isAlwaysOnTop =
-                        plPlayerController.isAlwaysOnTop.value;
-                    return SizedBox(
-                      width: btnWidth,
-                      height: btnHeight,
-                      child: IconButton(
-                        style: btnStyle,
-                        tooltip: '${isAlwaysOnTop ? '取消' : ''}置顶',
-                        onPressed: () =>
-                            plPlayerController.setAlwaysOnTop(!isAlwaysOnTop),
-                        icon: isAlwaysOnTop
-                            ? const Icon(
-                                size: 19,
-                                Icons.push_pin,
-                                color: Colors.white,
-                              )
-                            : const Icon(
-                                size: 19,
-                                Icons.push_pin_outlined,
-                                color: Colors.white,
-                              ),
-                      ),
-                    );
-                  }),
                 if (!isFileSource) ...[
                   if (!isFSOrPip) ...[
                     if (videoDetailCtr.isUgc)
@@ -1815,7 +1672,7 @@ class HeaderControlState extends State<HeaderControl>
                           )
                         : const SizedBox.shrink(),
                   ),
-                if (!isPortrait || isFullScreen || PlatformUtils.isDesktop) ...[
+                if (!isPortrait || isFullScreen) ...[
                   SizedBox(
                     width: btnWidth,
                     height: btnHeight,
@@ -1880,22 +1737,14 @@ class HeaderControlState extends State<HeaderControl>
                     ),
                   ),
                 ),
-                if ((Platform.isAndroid && PiliAndroidHelper.isPipAvailable) ||
-                    (Platform.isIOS && IOSPipHelper.isAvailable) ||
-                    (PlatformUtils.isDesktop && !isFullScreen))
+                if (PiliAndroidHelper.isPipAvailable)
                   SizedBox(
                     width: btnWidth,
                     height: btnHeight,
                     child: IconButton(
                       tooltip: '画中画',
                       style: btnStyle,
-                      onPressed: () {
-                        if (PlatformUtils.isDesktop) {
-                          plPlayerController.toggleDesktopPip();
-                        } else {
-                          plPlayerController.enterPip();
-                        }
-                      },
+                      onPressed: plPlayerController.enterPip,
                       icon: const Icon(
                         Icons.picture_in_picture_outlined,
                         size: 19,

@@ -8,7 +8,6 @@ import 'package:PiliPlus/models/dynamics/vote_model.dart';
 import 'package:PiliPlus/pages/dynamics_create_vote/controller.dart';
 import 'package:PiliPlus/utils/date_utils.dart';
 import 'package:PiliPlus/utils/extension/file_ext.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/services.dart';
@@ -433,9 +432,7 @@ class _CreateVotePageState extends State<CreateVotePage> {
       if (pickedFile != null) {
         final path = pickedFile.path;
         _controller.onUpload(index, path).whenComplete(() {
-          if (PlatformUtils.isMobile) {
-            File(path).tryDel();
-          }
+          File(path).tryDel();
         });
       }
     } catch (e) {

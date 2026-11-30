@@ -1,4 +1,3 @@
-import 'dart:io' show Platform;
 
 import 'package:PiliPlus/common/widgets/selection_text.dart';
 import 'package:PiliPlus/grpc/bilibili/main/community/reply/v1.pb.dart'
@@ -66,7 +65,7 @@ abstract final class ReplyUtils {
     required sourceId,
   }) async {
     // biliSendCommAntifraud
-    if (Platform.isAndroid && biliSendCommAntifraud) {
+    if (biliSendCommAntifraud) {
       try {
         final cookieString = Accounts.main.cookieJar
             .toJson()

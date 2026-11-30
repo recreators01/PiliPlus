@@ -15,7 +15,6 @@
  * along with PiliPlus.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import 'dart:io' show Platform;
 
 import 'package:PiliPlus/common/assets.dart';
 import 'package:PiliPlus/common/style.dart';
@@ -29,7 +28,6 @@ import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/global_data.dart';
 import 'package:PiliPlus/utils/image_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:get/get_core/src/get_main.dart';
@@ -85,8 +83,6 @@ class ImageGridView extends StatelessWidget {
           sourceType: isLive ? .livePhoto : .networkImage,
           url: item.url,
           liveUrl: isLive ? item.liveUrl : null,
-          width: isLive ? item.width.toInt() : null,
-          height: isLive ? item.height.toInt() : null,
           isLongPic: item.isLongPic,
         );
       },
@@ -148,23 +144,16 @@ class ImageGridView extends StatelessWidget {
       context: context,
       position: PageUtils.menuPosition(offset),
       items: [
-        if (PlatformUtils.isMobile)
-          PopupMenuItem(
-            height: 42,
-            onTap: () => ImageUtils.onShareImg(item.url),
-            child: const Text('分享', style: TextStyle(fontSize: 14)),
-          ),
+        PopupMenuItem(
+          height: 42,
+          onTap: () => ImageUtils.onShareImg(item.url),
+          child: const Text('分享', style: TextStyle(fontSize: 14)),
+        ),
         PopupMenuItem(
           height: 42,
           onTap: () => ImageUtils.downloadImg([item.url]),
           child: const Text('保存图片', style: TextStyle(fontSize: 14)),
         ),
-        if (PlatformUtils.isDesktop)
-          PopupMenuItem(
-            height: 42,
-            onTap: () => PageUtils.launchURL(item.url),
-            child: const Text('网页打开', style: TextStyle(fontSize: 14)),
-          ),
         if (picArr.length > 1)
           PopupMenuItem(
             height: 42,
@@ -175,16 +164,8 @@ class ImageGridView extends StatelessWidget {
         if (item.isLivePhoto)
           PopupMenuItem(
             height: 42,
-            onTap: () => ImageUtils.downloadLivePhoto(
-              url: item.url,
-              liveUrl: item.liveUrl!,
-              width: item.width.toInt(),
-              height: item.height.toInt(),
-            ),
-            child: Text(
-              '保存${Platform.isIOS ? '实况' : '视频'}',
-              style: const TextStyle(fontSize: 14),
-            ),
+            onTap: () => ImageUtils.downloadLivePhoto(item.liveUrl!),
+            child: const Text('保存视频', style: TextStyle(fontSize: 14)),
           ),
       ],
     );
@@ -197,10 +178,7 @@ class ImageGridView extends StatelessWidget {
       child: ImageGridBuilder(
         picArr: picArr,
         onTap: (index) => _onTap(context, index),
-        onSecondaryTapUp: enableImgMenu && PlatformUtils.isDesktop
-            ? (index, offset) => _showMenu(context, index, offset)
-            : null,
-        onLongPressStart: enableImgMenu && PlatformUtils.isMobile
+        onLongPressStart: enableImgMenu
             ? (index, offset) => _showMenu(context, index, offset)
             : null,
         builder: (BuildContext context, ImageGridInfo info) {

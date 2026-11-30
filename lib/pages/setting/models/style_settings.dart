@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:PiliPlus/common/widgets/color_palette.dart';
@@ -32,13 +31,10 @@ import 'package:PiliPlus/pages/setting/widgets/ordered_multi_select_dialog.dart'
 import 'package:PiliPlus/pages/setting/widgets/select_dialog.dart';
 import 'package:PiliPlus/pages/setting/widgets/slider_dialog.dart';
 import 'package:PiliPlus/plugin/pl_player/utils/fullscreen.dart';
-import 'package:PiliPlus/utils/extension/file_ext.dart';
 import 'package:PiliPlus/utils/extension/get_ext.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/global_data.dart';
-import 'package:PiliPlus/utils/path_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
@@ -48,26 +44,8 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
 import 'package:material_ui/material_ui.dart' hide StatefulBuilder;
-import 'package:path/path.dart' as path;
 
 List<SettingsModel> get styleSettings => [
-  if (PlatformUtils.isDesktop) ...[
-    const SwitchModel(
-      title: '显示窗口标题栏',
-      leading: Icon(Icons.window),
-      setKey: SettingBoxKey.showWindowTitleBar,
-      defaultVal: true,
-      needReboot: true,
-    ),
-    const SwitchModel(
-      title: '显示托盘图标',
-      leading: Icon(Icons.donut_large_rounded),
-      setKey: SettingBoxKey.showTrayIcon,
-      defaultVal: true,
-      needReboot: true,
-    ),
-  ],
-  if (Platform.isLinux) _useSSDModel(),
   SwitchModel(
     title: '横屏适配',
     subtitle: '启用横屏布局与逻辑，平板、折叠屏等可开启；建议全屏方向设为【不改变当前方向】',
@@ -111,14 +89,6 @@ List<SettingsModel> get styleSettings => [
     defaultVal: false,
     needReboot: true,
   ),
-  if (PlatformUtils.isDesktop)
-    const SwitchModel(
-      title: '首页显示刷新按钮',
-      leading: Icon(Icons.refresh),
-      setKey: SettingBoxKey.showRefreshFAB,
-      defaultVal: true,
-      needReboot: true,
-    ),
   NormalModel(
     title: '页面过渡动画',
     leading: const Icon(Icons.animation),
@@ -267,20 +237,20 @@ List<SettingsModel> get styleSettings => [
     defaultVal: false,
     onChanged: (value) => MemberTabType.showMemberShop = value,
   ),
-  SwitchModel(
+  const SwitchModel(
     title: '首页顶栏收起',
     subtitle: '首页列表滑动时，收起顶栏',
-    leading: const Icon(Icons.vertical_align_top_outlined),
+    leading: Icon(Icons.vertical_align_top_outlined),
     setKey: SettingBoxKey.hideTopBar,
-    defaultVal: PlatformUtils.isMobile,
+    defaultVal: true,
     needReboot: true,
   ),
-  SwitchModel(
+  const SwitchModel(
     title: '首页底栏收起',
     subtitle: '首页列表滑动时，收起底栏',
-    leading: const Icon(Icons.vertical_align_bottom_outlined),
+    leading: Icon(Icons.vertical_align_bottom_outlined),
     setKey: SettingBoxKey.hideBottomBar,
-    defaultVal: PlatformUtils.isMobile,
+    defaultVal: true,
     needReboot: true,
   ),
   NormalModel(
@@ -427,12 +397,11 @@ List<SettingsModel> get styleSettings => [
     defaultVal: false,
     onChanged: (value) => Get.find<MainController>().directExitOnBack = value,
   ),
-  if (Platform.isAndroid)
-    NormalModel(
-      onTap: (context, setState) => Get.toNamed('/displayModeSetting'),
-      title: '屏幕帧率',
-      leading: const Icon(Icons.autofps_select_outlined),
-    ),
+  NormalModel(
+    onTap: (context, setState) => Get.toNamed('/displayModeSetting'),
+    title: '屏幕帧率',
+    leading: const Icon(Icons.autofps_select_outlined),
+  ),
 ];
 
 void _showQualityDialog({
@@ -865,30 +834,6 @@ void _setThemeType(ThemeType value, VoidCallback setState) {
   GStorage.setting.put(SettingBoxKey.themeMode, value.index);
   Get.changeThemeMode(ThemeUtils.themeMode = value.toThemeMode);
   setState();
-}
-
-NormalModel _useSSDModel() {
-  final file = File(path.join(appSupportDirPath, 'use_ssd'));
-  void onChanged(BuildContext context, VoidCallback setState) {
-    (file.existsSync() ? file.tryDel() : file.create()).whenComplete(setState);
-  }
-
-  return NormalModel(
-    title: '使用SSD（Server-Side Decoration）',
-    leading: const Icon(Icons.web_asset),
-    onTap: onChanged,
-    getTrailing: (theme) => Builder(
-      builder: (context) => Transform.scale(
-        scale: 0.8,
-        alignment: .centerRight,
-        child: Switch(
-          value: file.existsSync(),
-          onChanged: (_) =>
-              onChanged(context, (context as Element).markNeedsBuild),
-        ),
-      ),
-    ),
-  );
 }
 
 Widget _themeTrailing(ThemeData theme) {

@@ -1,4 +1,3 @@
-import 'dart:io' show Platform;
 
 import 'package:PiliPlus/common/widgets/custom_icon.dart';
 import 'package:PiliPlus/grpc/reply.dart';
@@ -53,8 +52,7 @@ List<SettingsModel> get replySettings => [
     setKey: SettingBoxKey.enableCommAntifraud,
     defaultVal: false,
   ),
-  if (Platform.isAndroid)
-    const SwitchModel(
+  const SwitchModel(
       title: '使用「哔哩发评反诈」检查评论',
       leading: Icon(
         FontAwesomeIcons.b,

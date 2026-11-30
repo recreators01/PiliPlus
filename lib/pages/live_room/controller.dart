@@ -1,6 +1,5 @@
 import 'dart:async' show Timer, StreamSubscription;
 import 'dart:convert' show jsonDecode;
-import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:PiliPlus/common/widgets/dialog/report.dart';
@@ -36,7 +35,6 @@ import 'package:PiliPlus/tcp/live.dart';
 import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/accounts/account.dart';
 import 'package:PiliPlus/utils/android/bindings.g.dart';
-import 'package:PiliPlus/utils/connectivity_utils.dart';
 import 'package:PiliPlus/utils/danmaku_utils.dart';
 import 'package:PiliPlus/utils/duration_utils.dart';
 import 'package:PiliPlus/utils/extension/get_ext.dart';
@@ -44,7 +42,6 @@ import 'package:PiliPlus/utils/extension/iterable_ext.dart';
 import 'package:PiliPlus/utils/extension/rx_ext.dart';
 import 'package:PiliPlus/utils/global_data.dart';
 import 'package:PiliPlus/utils/num_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
@@ -136,11 +133,7 @@ class LiveRoomController extends GetxController
   }
 
   Future<void> queryLiveUrl({bool autoFullScreenFlag = false}) async {
-    currentQn.value ??= .fromCode(
-      await ConnectivityUtils.isWiFi
-          ? Pref.liveQuality
-          : Pref.liveQualityCellular,
-    );
+    currentQn.value ??= .fromCode(Pref.liveQuality);
     final res = await LiveHttp.liveRoomInfo(
       roomId: roomId,
       qn: currentQn.value!.code,
@@ -271,9 +264,6 @@ class LiveRoomController extends GetxController
           ),
           TextButton(
             onPressed: () {
-              if (plPlayerController.isDesktopPip) {
-                plPlayerController.exitDesktopPip();
-              }
               Get
                 ..back()
                 ..back();
@@ -332,11 +322,7 @@ class LiveRoomController extends GetxController
             ),
           );
         },
-        transitionDuration: fromEmote
-            ? const Duration(milliseconds: 400)
-            : PlatformUtils.isDesktop
-            ? const Duration(milliseconds: 350)
-            : const Duration(milliseconds: 400),
+        transitionDuration: const Duration(milliseconds: 400),
       ),
     );
   }

@@ -20,15 +20,17 @@
 <img src="assets/screenshots/174shots_so.png" width="32%" alt="PiliPlus mobile screenshot" />
 <img src="assets/screenshots/850shots_so.png" width="32%" alt="PiliPlus mobile screenshot" />
 <br/>
-<img src="assets/screenshots/main_screen.png" width="96%" alt="PiliPlus desktop screenshot" />
-<br/>
 </div>
 
 <br/>
 
+## Supported platform
+
+- Android 13 and newer phones and tablets (`arm64-v8a` only)
+
 ## Download
 
-Download a build from [Releases](https://github.com/bggRGjQaUbCoE/PiliPlus/releases), or clone the repository and build it locally.
+Download the Android arm64-v8a APK from [Releases](https://github.com/bggRGjQaUbCoE/PiliPlus/releases), or build locally with Flutter 3.47.9 and Android SDK 37.
 
 ## Disclaimer
 
@@ -45,7 +47,7 @@ Thank you for using PiliPlus.
 
 - [bilibili-API-collect](https://github.com/SocialSisterYi/bilibili-API-collect)
 - [flutter_meedu_videoplayer](https://github.com/zezo357/flutter_meedu_videoplayer)
-- [media-kit](https://github.com/media-kit/media-kit)
+- [AndroidX Media3](https://github.com/androidx/media)
 - [dio](https://pub.dev/packages/dio)
 - And others
 

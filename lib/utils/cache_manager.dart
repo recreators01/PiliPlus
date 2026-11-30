@@ -1,7 +1,5 @@
 import 'dart:io' show Directory, File;
 
-import 'package:PiliPlus/common/constants.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:path/path.dart' as path;
@@ -14,9 +12,6 @@ Future<Directory> _cacheDirectoryProvider() async {
     throw MissingPlatformDirectoryException(
       'Unable to get temporary directory',
     );
-  }
-  if (PlatformUtils.isDesktop) {
-    return Directory(path.join(tmpDirPath, Constants.appName));
   }
   return Directory(tmpDirPath);
 }
@@ -33,10 +28,6 @@ abstract final class CacheManager {
   @pragma('vm:notify-debugger-on-exception')
   static Future<int> loadApplicationCache() async {
     try {
-      if (PlatformUtils.isDesktop) {
-        return manager.getTotalLength();
-      }
-
       final Directory tempDirectory = await getTemporaryDirectory();
       if (tempDirectory.existsSync()) {
         return await getTotalSizeOfFilesInDir(tempDirectory);
@@ -72,8 +63,6 @@ abstract final class CacheManager {
   static Future<void> clearLibraryCache() async {
     try {
       await manager.emptyCache();
-      if (PlatformUtils.isDesktop) return;
-
       final tempDirectory = await getTemporaryDirectory();
       if (tempDirectory.existsSync()) {
         await for (final file in tempDirectory.list(recursive: false)) {

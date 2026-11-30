@@ -51,14 +51,12 @@ class ImageGridBuilder extends RenderObjectWidget {
     super.key,
     required this.picArr,
     required this.onTap,
-    required this.onSecondaryTapUp,
     required this.onLongPressStart,
     required this.builder,
   });
 
   final List<ImageModel> picArr;
   final ValueChanged<int> onTap;
-  final OnShowMenu? onSecondaryTapUp;
   final OnShowMenu? onLongPressStart;
   final List<Widget> Function(BuildContext context, ImageGridInfo imageGridInfo)
   builder;
@@ -74,7 +72,6 @@ class ImageGridBuilder extends RenderObjectWidget {
   RenderObject createRenderObject(BuildContext context) {
     return RenderImageGrid(
       onTap: onTap,
-      onSecondaryTapUp: onSecondaryTapUp,
       onLongPressStart: onLongPressStart,
     );
   }
@@ -83,7 +80,6 @@ class ImageGridBuilder extends RenderObjectWidget {
   void updateRenderObject(BuildContext context, RenderImageGrid renderObject) {
     renderObject
       ..onTap = onTap
-      ..onSecondaryTapUp = onSecondaryTapUp
       ..onLongPressStart = onLongPressStart;
   }
 }
@@ -97,15 +93,10 @@ class RenderImageGrid extends RenderBox
         RenderObjectWithLayoutCallbackMixin {
   RenderImageGrid({
     required this._onTap,
-    required OnShowMenu? onSecondaryTapUp,
-    required OnShowMenu? onLongPressStart,
-  }) : _onSecondaryTapUp = onSecondaryTapUp,
-       _onLongPressStart = onLongPressStart {
+    required this._onLongPressStart,
+  }) {
     _tapGestureRecognizer = TapGestureRecognizer()..onTap = _handleOnTap;
-    if (onSecondaryTapUp != null) {
-      _tapGestureRecognizer.onSecondaryTapUp = _handleSecondaryTapUp;
-    }
-    if (onLongPressStart != null) {
+    if (_onLongPressStart != null) {
       _longPressGestureRecognizer = LongPressGestureRecognizer()
         ..onLongPressStart = _handleLongPressStart;
     }
@@ -114,11 +105,6 @@ class RenderImageGrid extends RenderBox
   ValueChanged<int> _onTap;
   set onTap(ValueChanged<int> value) {
     _onTap = value;
-  }
-
-  OnShowMenu? _onSecondaryTapUp;
-  set onSecondaryTapUp(OnShowMenu? value) {
-    _onSecondaryTapUp = value;
   }
 
   OnShowMenu? _onLongPressStart;
@@ -130,10 +116,6 @@ class RenderImageGrid extends RenderBox
 
   void _handleOnTap() {
     _onTap(_index!);
-  }
-
-  void _handleSecondaryTapUp(TapUpDetails details) {
-    _onSecondaryTapUp!(_index!, details.globalPosition);
   }
 
   void _handleLongPressStart(LongPressStartDetails details) {
@@ -241,13 +223,11 @@ class RenderImageGrid extends RenderBox
   void dispose() {
     _tapGestureRecognizer
       ..onTap = null
-      ..onSecondaryTapUp = null
       ..dispose();
     _longPressGestureRecognizer
       ?..onLongPressStart = null
       ..dispose();
     _longPressGestureRecognizer = null;
-    _onSecondaryTapUp = null;
     _onLongPressStart = null;
     super.dispose();
   }

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/accounts/account.dart';
+import 'package:PiliPlus/utils/path_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
@@ -17,13 +18,13 @@ LoginAccount _account() => LoginAccount(
 );
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late Directory tempDir;
 
   setUpAll(() async {
     tempDir = await Directory.systemTemp.createTemp('piliplus-account-test-');
-    Hive.init(tempDir.path);
-    GStorage.regAdapter();
-    Accounts.account = await Hive.openBox<LoginAccount>('account');
+    appSupportDirPath = tempDir.path;
+    await GStorage.init();
   });
 
   setUp(() => Accounts.account.clear());

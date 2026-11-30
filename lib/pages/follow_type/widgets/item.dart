@@ -10,13 +10,11 @@ class FollowTypeItem extends StatelessWidget {
     required this.item,
     this.onTap,
     this.onLongPress,
-    this.onSecondaryTap,
   });
 
   final FollowItemModel item;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
-  final VoidCallback? onSecondaryTap;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +23,6 @@ class FollowTypeItem extends StatelessWidget {
       child: InkWell(
         onTap: onTap ?? () => Get.toNamed('/member?mid=${item.mid}'),
         onLongPress: onLongPress,
-        onSecondaryTap: onSecondaryTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: 12,

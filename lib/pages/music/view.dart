@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:math';
 
 import 'package:PiliPlus/common/widgets/badge.dart';
@@ -680,8 +679,7 @@ class _MusicDetailPageState extends CommonDynPageState<MusicDetailPage> {
   }
 
   void _searchMusic(MusicDetail item) {
-    if (!Platform.isAndroid ||
-        !PiliAndroidHelper.openMusic(
+    if (!PiliAndroidHelper.openMusic(
           item.musicTitle!,
           item.originArtist ?? item.originArtistList,
           item.album,

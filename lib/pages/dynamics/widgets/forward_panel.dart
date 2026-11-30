@@ -4,7 +4,6 @@ import 'package:PiliPlus/pages/dynamics/widgets/dyn_content.dart';
 import 'package:PiliPlus/pages/dynamics/widgets/module_panel.dart';
 import 'package:PiliPlus/utils/date_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -97,7 +96,6 @@ Widget forwardPanel(
   return InkWell(
     onTap: () => PageUtils.pushDynDetail(orig),
     onLongPress: showMore,
-    onSecondaryTap: PlatformUtils.isMobile ? null : showMore,
     child: child,
   );
 }

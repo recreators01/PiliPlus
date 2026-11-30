@@ -3,7 +3,6 @@ import 'package:PiliPlus/common/widgets/image/image_save.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/models/search/result.dart';
 import 'package:PiliPlus/utils/app_scheme.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 class SearchActivityItem extends StatelessWidget {
@@ -24,8 +23,7 @@ class SearchActivityItem extends StatelessWidget {
         children: [
           InkWell(
             onTap: () => PiliScheme.routePushFromUrl(item.url),
-            onLongPress: PlatformUtils.isMobile ? onLongPress : null,
-            onSecondaryTap: PlatformUtils.isDesktop ? onLongPress : null,
+            onLongPress: onLongPress,
             child: Padding(
               padding: const .symmetric(horizontal: 12, vertical: 5),
               child: Row(

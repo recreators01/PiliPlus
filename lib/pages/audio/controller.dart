@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import 'package:PiliPlus/common/constants.dart';
 import 'package:PiliPlus/common/widgets/dialog/simple_dialog_option.dart';
@@ -17,8 +16,6 @@ import 'package:PiliPlus/grpc/bilibili/app/listener/v1.pb.dart'
 import 'package:PiliPlus/http/browser_ua.dart';
 import 'package:PiliPlus/http/constants.dart';
 import 'package:PiliPlus/http/loading_state.dart';
-import 'package:PiliPlus/models/common/audio_normalization.dart';
-import 'package:PiliPlus/models/video/play/url.dart' as http_model show Volume;
 import 'package:PiliPlus/pages/common/common_intro_controller.dart'
     show FavMixin;
 import 'package:PiliPlus/pages/dynamics_repost/view.dart';
@@ -27,19 +24,18 @@ import 'package:PiliPlus/pages/sponsor_block/block_mixin.dart';
 import 'package:PiliPlus/pages/video/controller.dart';
 import 'package:PiliPlus/pages/video/introduction/ugc/widgets/triple_mixin.dart';
 import 'package:PiliPlus/plugin/pl_player/controller.dart';
+import 'package:PiliPlus/plugin/pl_player/media3/media3_player.dart';
 import 'package:PiliPlus/plugin/pl_player/models/play_repeat.dart';
 import 'package:PiliPlus/plugin/pl_player/models/play_status.dart';
 import 'package:PiliPlus/services/service_locator.dart';
 import 'package:PiliPlus/services/shutdown_timer_service.dart';
 import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/android/android_helper.dart';
-import 'package:PiliPlus/utils/connectivity_utils.dart';
 import 'package:PiliPlus/utils/extension/iterable_ext.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/global_data.dart';
 import 'package:PiliPlus/utils/id_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/share_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
@@ -50,7 +46,6 @@ import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:media_kit/media_kit.dart';
 
 class AudioController extends GetxController
     with
@@ -58,8 +53,7 @@ class AudioController extends GetxController
         TripleMixin,
         FavMixin,
         BlockConfigMixin,
-        BlockMixin,
-        AudioNormalizationMixin {
+        BlockMixin {
   late Int64 id;
   late Int64 oid;
   late List<Int64> subId;
@@ -73,8 +67,7 @@ class AudioController extends GetxController
 
   bool _hasInit = false;
   @override
-  Player? player;
-  late int cacheAudioQa;
+  Media3Player? player;
 
   late bool isDragging = false;
   final RxInt position = RxInt(0);
@@ -112,7 +105,9 @@ class AudioController extends GetxController
   ListOrder order = ListOrder.ORDER_NORMAL;
 
   double? _lastVolume;
-  late final RxDouble desktopVolume = RxDouble(Pref.desktopVolume);
+  late final RxDouble desktopVolume = RxDouble(
+    Pref.desktopVolume.clamp(0.0, 1.0),
+  );
 
   Timer? _statusTimer;
 
@@ -143,14 +138,15 @@ class AudioController extends GetxController
       _lastVolume = null;
     }
     desktopVolume.value = volume;
-    setVolumeCapped(player, volume);
+    player?.setVolume(volume);
   }
 
   void syncVolume([_]) {
     final volume = desktopVolume.value;
     PlPlayerController.instance
       ?..volume.value = volume
-      ..setVolumeCapped(player, volume);
+      ..setVolume(volume);
+    player?.setVolume(volume);
     GStorage.setting.put(SettingBoxKey.desktopVolume, volume.toPrecision(3));
   }
 
@@ -178,22 +174,16 @@ class AudioController extends GetxController
     _queryPlayList(isInit: true);
 
     final String? audioUrl = args['audioUrl'];
-    final hasAudioUrl = audioUrl != null;
-    if (hasAudioUrl) {
+    if (audioUrl != null) {
       _querySponsorBlock();
       _onOpenMedia(
         audioUrl,
         ua: BrowserUa.pc,
         referer: HttpString.baseUrl,
-        volume: _videoDetailController?.volume,
       );
+    } else {
+      _queryPlayUrl();
     }
-    ConnectivityUtils.isWiFi.then((isWiFi) {
-      cacheAudioQa = isWiFi ? Pref.defaultAudioQa : Pref.defaultAudioQaCellular;
-      if (!hasAudioUrl) {
-        _queryPlayUrl();
-      }
-    });
     videoPlayerServiceHandler
       ?..onPlay = onPlay
       ..onPause = onPause
@@ -333,19 +323,6 @@ class AudioController extends GetxController
   void _onPlay(PlayURLResp data) {
     final PlayInfo? playInfo = data.playerInfo.values.firstOrNull;
     if (playInfo != null) {
-      http_model.Volume? volume;
-      if (playInfo.hasVolume()) {
-        final volumeInfo = playInfo.volume;
-        volume = http_model.Volume(
-          measuredI: volumeInfo.measuredI,
-          measuredLra: volumeInfo.measuredLra,
-          measuredTp: volumeInfo.measuredTp,
-          measuredThreshold: volumeInfo.measuredThreshold,
-          targetOffset: volumeInfo.targetOffset,
-          targetI: volumeInfo.targetI,
-          targetTp: volumeInfo.targetTp,
-        );
-      }
       if (playInfo.hasPlayDash()) {
         final playDash = playInfo.playDash;
         final audios = playDash.audio;
@@ -353,8 +330,8 @@ class AudioController extends GetxController
           return;
         }
         position.value = 0;
-        final audio = audios.findTargetMedia((e) => e.id, cacheAudioQa);
-        _onOpenMedia(VideoUtils.getCdnUrl(audio.playUrls), volume: volume);
+        final audio = audios.findTargetMedia((e) => e.id, Pref.defaultAudioQa);
+        _onOpenMedia(VideoUtils.getCdnUrl(audio.playUrls));
       } else if (playInfo.hasPlayUrl()) {
         final playUrl = playInfo.playUrl;
         final durls = playUrl.durl;
@@ -363,7 +340,7 @@ class AudioController extends GetxController
         }
         final durl = durls.first;
         position.value = 0;
-        _onOpenMedia(VideoUtils.getCdnUrl(durl.playUrls), volume: volume);
+        _onOpenMedia(VideoUtils.getCdnUrl(durl.playUrls));
       }
     }
   }
@@ -372,18 +349,16 @@ class AudioController extends GetxController
     String url, {
     String ua = Constants.userAgentApp,
     String? referer,
-    http_model.Volume? volume,
   }) async {
     await _initPlayerIfNeeded();
     if (player == null) return;
-    player!.setMediaHeader(
-      userAgent: ua,
-      // mpv cannot clear referer option
-      headers: {'Referer': ?referer},
-    );
     await player!.open(
-      Media(url, start: _start, extras: audioFilterExtras(volume)),
-      play: false,
+      Media3Media(
+        videoUri: url,
+        startPosition: _start ?? Duration.zero,
+        userAgent: ua,
+        headers: {'Referer': ?referer},
+      ),
     );
     await onPlay();
     _start = null;
@@ -405,24 +380,16 @@ class AudioController extends GetxController
     if (_hasInit) return;
     _hasInit = true;
     assert(player == null, _subscriptions = null);
-    player = await Player.create(
-      configuration: PlayerConfiguration(
-        options: {
-          if (Platform.isAndroid) 'ao': Pref.audioOutput,
-          ...Pref.initBuffer(),
-        },
-      ),
+    player = await Media3Player.create(
+      videoEnabled: false,
+      bufferSeconds: Pref.bufferSec,
     );
     if (isClosed) {
       player!.dispose();
       player = null;
       return;
     }
-    // >100% 的音量走 af 增益+限幅，避免直接放大 mpv volume 导致削波
-    await setVolumeCapped(
-      player,
-      PlatformUtils.isDesktop ? desktopVolume.value : Pref.playerVolume / 100,
-    );
+    await player!.setVolume(desktopVolume.value);
     final stream = player!.stream;
     _subscriptions = [
       stream.position.listen((position) {
@@ -638,23 +605,22 @@ class AudioController extends GetxController
               PiliAndroidHelper.openUrl(audioUrl);
             },
           ),
-          if (PlatformUtils.isMobile)
-            DialogOption(
-              child: const Text('分享视频', style: TextStyle(fontSize: 14)),
-              onPressed: () {
-                Get.back();
-                if (audioItem.value case DetailItem(
-                  :final arc,
-                  :final owner,
-                )) {
-                  ShareUtils.shareText(
-                    '${arc.title} '
-                    'UP主: ${owner.name}'
-                    ' - $audioUrl',
-                  );
-                }
-              },
-            ),
+          DialogOption(
+            child: const Text('分享视频', style: TextStyle(fontSize: 14)),
+            onPressed: () {
+              Get.back();
+              if (audioItem.value case DetailItem(
+                :final arc,
+                :final owner,
+              )) {
+                ShareUtils.shareText(
+                  '${arc.title} '
+                  'UP主: ${owner.name}'
+                  ' - $audioUrl',
+                );
+              }
+            },
+          ),
           if (isLogin)
             DialogOption(
               child: const Text('分享至动态', style: TextStyle(fontSize: 14)),

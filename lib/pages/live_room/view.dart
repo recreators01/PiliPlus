@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:math';
 import 'dart:ui';
 
@@ -7,7 +6,6 @@ import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/button/icon_button.dart';
 import 'package:PiliPlus/common/widgets/custom_icon.dart';
 import 'package:PiliPlus/common/widgets/extra_hittest_stack.dart';
-import 'package:PiliPlus/common/widgets/flutter/pop_scope.dart';
 import 'package:PiliPlus/common/widgets/gesture/horizontal_drag_gesture_recognizer.dart';
 import 'package:PiliPlus/common/widgets/image/network_img_layer.dart';
 import 'package:PiliPlus/common/widgets/keep_alive_wrapper.dart';
@@ -46,9 +44,7 @@ import 'package:PiliPlus/utils/extension/size_ext.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/image_utils.dart';
 import 'package:PiliPlus/utils/max_screen_size.dart';
-import 'package:PiliPlus/utils/mobile_observer.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/share_utils.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:PiliPlus/utils/theme_utils.dart';
@@ -99,7 +95,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   @override
   void initState() {
     super.initState();
-    addObserverMobile(this);
+    WidgetsBinding.instance.addObserver(this);
     liveController = Get.put(
       LiveRoomController(heroTag),
       tag: heroTag,
@@ -151,7 +147,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
 
   @override
   void didPopNext() {
-    addObserverMobile(this);
+    WidgetsBinding.instance.addObserver(this);
     _onPopNext();
     super.didPopNext();
   }
@@ -184,7 +180,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
 
   @override
   void didPushNext() {
-    removeObserverMobile(this);
+    WidgetsBinding.instance.removeObserver(this);
     plPlayerController.removeStatusLister(playerListener);
     liveController
       ..danmakuController?.clear()
@@ -207,9 +203,9 @@ class _LiveRoomPageState extends State<LiveRoomPage>
 
   @override
   void dispose() {
-    removeObserverMobile(this);
+    WidgetsBinding.instance.removeObserver(this);
     videoPlayerServiceHandler?.onVideoDetailDispose(heroTag);
-    if (Platform.isAndroid && !plPlayerController.setSystemBrightness) {
+    if (!plPlayerController.setSystemBrightness) {
       ScreenBrightnessPlatform.instance.resetApplicationScreenBrightness();
     }
     PlPlayerController.setPlayCallBack(null);
@@ -227,7 +223,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (plPlayerController.visible = state == .resumed) {
+    if (state == .resumed) {
       if (!plPlayerController.showDanmaku) {
         liveController
           ..refreshMsgIfNeeded()
@@ -251,7 +247,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   @override
   Widget build(BuildContext context) {
     Widget child;
-    if (Platform.isAndroid && AndroidHelper.isPipMode) {
+    if (AndroidHelper.isPipMode) {
       child = videoPlayerPanel(
         isFullScreen,
         width: maxWidth,
@@ -282,9 +278,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
     Alignment alignment = Alignment.center,
     bool needDm = true,
   }) {
-    if (liveController.enableFSSC &&
-        !isFullScreen &&
-        !plPlayerController.isDesktopPip) {
+    if (liveController.enableFSSC && !isFullScreen) {
       liveController.fsSC.value = null;
     }
     liveController.isFullScreen = isFullScreen;
@@ -321,17 +315,20 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                     liveRoomController: liveController,
                     plPlayerController: plPlayerController,
                     isFullScreen: isFullScreen,
-                    isPipMode: plPlayerController.isDesktopPip || isPipMode,
+                    isPipMode: isPipMode,
                     size: Size(width, height),
                   ),
           );
         }
-        return const SizedBox.shrink();
+        return const ColoredBox(
+          color: Colors.black,
+          child: SizedBox.expand(),
+        );
       },
     );
     if (liveController.showSuperChat &&
         liveController.enableFSSC &&
-        (isFullScreen || plPlayerController.isDesktopPip)) {
+        isFullScreen) {
       player = Stack(
         clipBehavior: Clip.none,
         children: [
@@ -417,8 +414,8 @@ class _LiveRoomPageState extends State<LiveRoomPage>
         ],
       );
     }
-    return popScope(
-      canPop: !isFullScreen && !plPlayerController.isDesktopPip,
+    return PopScope<Object?>(
+      canPop: !isFullScreen,
       onPopInvokedWithResult: plPlayerController.onPopInvokedWithResult,
       child: player,
     );
@@ -426,7 +423,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
 
   Widget get childWhenDisabled {
     return Obx(() {
-      final isFullScreen = this.isFullScreen || plPlayerController.isDesktopPip;
+      final isFullScreen = this.isFullScreen;
       return Stack(
         clipBehavior: Clip.none,
         children: [
@@ -569,7 +566,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
   void _showRank() {
     if (liveController.ruid case final ruid?) {
       _onPushPopupRoute();
-      final heightFactor = PlatformUtils.isMobile && !isPortrait ? 1.0 : 0.7;
+      final heightFactor = !isPortrait ? 1.0 : 0.7;
       showModalBottomSheet(
         context: context,
         useSafeArea: true,
@@ -595,7 +592,7 @@ class _LiveRoomPageState extends State<LiveRoomPage>
       backgroundColor: Colors.transparent,
       foregroundColor: Colors.white,
       titleTextStyle: const TextStyle(color: Colors.white),
-      title: isFullScreen || plPlayerController.isDesktopPip
+      title: isFullScreen
           ? null
           : Obx(
               () {
@@ -708,18 +705,17 @@ class _LiveRoomPageState extends State<LiveRoomPage>
                   ],
                 ),
               ),
-              if (PlatformUtils.isMobile)
-                PopupMenuItem(
-                  onTap: () => ShareUtils.shareText(liveUrl),
-                  child: const Row(
-                    spacing: 10,
-                    mainAxisSize: .min,
-                    children: [
-                      Icon(Icons.share, size: 19),
-                      Text('分享直播间'),
-                    ],
-                  ),
+              PopupMenuItem(
+                onTap: () => ShareUtils.shareText(liveUrl),
+                child: const Row(
+                  spacing: 10,
+                  mainAxisSize: .min,
+                  children: [
+                    Icon(Icons.share, size: 19),
+                    Text('分享直播间'),
+                  ],
                 ),
+              ),
               PopupMenuItem(
                 onTap: () => PageUtils.inAppWebview(liveUrl, off: true),
                 child: const Row(

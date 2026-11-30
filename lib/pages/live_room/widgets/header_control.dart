@@ -1,21 +1,15 @@
-import 'dart:io' show Platform;
 import 'dart:math' as math;
 
 import 'package:PiliPlus/common/style.dart';
 import 'package:PiliPlus/common/widgets/draggable_sheet/dyn.dart';
 import 'package:PiliPlus/common/widgets/marquee.dart';
 import 'package:PiliPlus/pages/live_room/controller.dart';
-import 'package:PiliPlus/pages/setting/models/play_settings.dart'
-    show showPlayerVolumeDialog;
 import 'package:PiliPlus/pages/video/widgets/header_control.dart';
 import 'package:PiliPlus/plugin/pl_player/controller.dart';
 import 'package:PiliPlus/plugin/pl_player/widgets/common_btn.dart';
 import 'package:PiliPlus/services/shutdown_timer_service.dart'
     show shutdownTimerService;
 import 'package:PiliPlus/utils/android/android_helper.dart';
-import 'package:PiliPlus/utils/extension/string_ext.dart';
-import 'package:PiliPlus/utils/ios/pip_helper.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:collection/collection.dart';
@@ -114,43 +108,17 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
       padding: const .symmetric(horizontal: 14, vertical: 13),
       child: Row(
         children: [
-          if (isFullScreen || plPlayerController.isDesktopPip)
+          if (isFullScreen)
             ComBtn(
               height: btnHeight,
               tooltip: '返回',
               icon: const Icon(FontAwesomeIcons.arrowLeft, size: 15),
-              onTap: () {
-                if (plPlayerController.isDesktopPip) {
-                  plPlayerController.exitDesktopPip();
-                } else {
-                  plPlayerController.triggerFullScreen(status: false);
-                }
-              },
+              onTap: () => plPlayerController.triggerFullScreen(status: false),
             ),
           child,
           ...?timeBatteryWidgets,
           const SizedBox(width: 10),
-          if (PlatformUtils.isDesktop && !plPlayerController.isDesktopPip)
-            Obx(() {
-              final isAlwaysOnTop = plPlayerController.isAlwaysOnTop.value;
-              return ComBtn(
-                height: btnHeight,
-                tooltip: '${isAlwaysOnTop ? '取消' : ''}置顶',
-                icon: isAlwaysOnTop
-                    ? const Icon(
-                        size: 18,
-                        Icons.push_pin,
-                        color: Colors.white,
-                      )
-                    : const Icon(
-                        size: 18,
-                        Icons.push_pin_outlined,
-                        color: Colors.white,
-                      ),
-                onTap: () => plPlayerController.setAlwaysOnTop(!isAlwaysOnTop),
-              );
-            }),
-          if (isFullScreen || PlatformUtils.isDesktop)
+          if (isFullScreen)
             ComBtn(
               height: btnHeight,
               tooltip: '发弹幕',
@@ -161,19 +129,11 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
               ),
               onTap: widget.onSendDanmaku,
             ),
-          if ((Platform.isAndroid && PiliAndroidHelper.isPipAvailable) ||
-              (Platform.isIOS && IOSPipHelper.isAvailable) ||
-              (PlatformUtils.isDesktop && !isFullScreen))
+          if (PiliAndroidHelper.isPipAvailable)
             ComBtn(
               height: btnHeight,
               tooltip: '画中画',
-              onTap: () {
-                if (PlatformUtils.isDesktop) {
-                  plPlayerController.toggleDesktopPip();
-                } else {
-                  plPlayerController.enterPip();
-                }
-              },
+              onTap: plPlayerController.enterPip,
               icon: const Icon(
                 size: 18,
                 Icons.picture_in_picture_outlined,
@@ -201,27 +161,26 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                     ),
             ),
           ),
-          if (PlatformUtils.isMobile)
-            Obx(() {
-              final continuePlayInBackground =
-                  plPlayerController.continuePlayInBackground.value;
-              return ComBtn(
-                height: btnHeight,
-                tooltip: '${continuePlayInBackground ? '关闭' : ''}后台播放',
-                onTap: plPlayerController.setContinuePlayInBackground,
-                icon: continuePlayInBackground
-                    ? const Icon(
-                        size: 18,
-                        Icons.play_circle,
-                        color: Colors.white,
-                      )
-                    : const Icon(
-                        size: 18,
-                        Icons.play_circle_outline,
-                        color: Colors.white,
-                      ),
-              );
-            }),
+          Obx(() {
+            final continuePlayInBackground =
+                plPlayerController.continuePlayInBackground.value;
+            return ComBtn(
+              height: btnHeight,
+              tooltip: '${continuePlayInBackground ? '关闭' : ''}后台播放',
+              onTap: plPlayerController.setContinuePlayInBackground,
+              icon: continuePlayInBackground
+                  ? const Icon(
+                      size: 18,
+                      Icons.play_circle,
+                      color: Colors.white,
+                    )
+                  : const Icon(
+                      size: 18,
+                      Icons.play_circle_outline,
+                      color: Colors.white,
+                    ),
+            );
+          }),
           ComBtn(
             height: btnHeight,
             tooltip: '定时关闭',
@@ -269,25 +228,6 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                       player: player,
                     ),
                   ),
-                  if (PlatformUtils.isMobile)
-                    PopupMenuItem(
-                      height: 35,
-                      child: Row(
-                        spacing: 8,
-                        children: [
-                          const Icon(Icons.volume_up, size: 17),
-                          Text(
-                            '播放器音量: ${player.getProperty('volume').subLength(3)}%',
-                            style: const TextStyle(fontSize: 14),
-                          ),
-                        ],
-                      ),
-                      onTap: () => showPlayerVolumeDialog(
-                        context,
-                        () {},
-                        onChanged: player.setVolume,
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -306,10 +246,7 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
         maxWidth: math.min(640, MediaQuery.shortestSideOf(context)),
       ),
       builder: (context) {
-        final maxChildSize =
-            PlatformUtils.isMobile && !MediaQuery.isPortraitOf(context)
-            ? 1.0
-            : 0.7;
+        final maxChildSize = !MediaQuery.isPortraitOf(context) ? 1.0 : 0.7;
         return DynDraggableScrollableSheet(
           minChildSize: 0,
           maxChildSize: maxChildSize,

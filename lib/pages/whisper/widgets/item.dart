@@ -15,8 +15,6 @@ import 'package:PiliPlus/pages/whisper_secondary/view.dart';
 import 'package:PiliPlus/utils/date_utils.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -126,59 +124,6 @@ class WhisperSessionItem extends StatelessWidget {
           ],
         ),
       ),
-      onSecondaryTapUp: PlatformUtils.isDesktop
-          ? (details) => showMenu(
-              context: context,
-              position: PageUtils.menuPosition(details.globalPosition),
-              items: <PopupMenuEntry<Never>>[
-                PopupMenuItem(
-                  height: 42,
-                  onTap: () => onSetTop(item.isPinned, item.id),
-                  child: Text(item.isPinned ? '移除置顶' : '置顶'),
-                ),
-                if (item.id.privateId.hasTalkerUid()) ...[
-                  if (kDebugMode || item.hasUnread())
-                    PopupMenuItem(
-                      height: 42,
-                      onTap: () => _updateAck(context),
-                      child: const Text('标为已读'),
-                    ),
-                  // if (kDebugMode)
-                  //   PopupMenuItem(
-                  //     height: 42,
-                  //     onTap: () {
-                  //       item.unread = Unread(
-                  //         style: .UNREAD_STYLE_NUMBER,
-                  //         number: .ONE,
-                  //       );
-                  //       (context as Element).markNeedsBuild();
-                  //     },
-                  //     child: const Text('标为未读'),
-                  //   ),
-                  PopupMenuItem(
-                    height: 42,
-                    onTap: () =>
-                        onSetMute(item.isMuted, item.id.privateId.talkerUid),
-                    child: Text('${item.isMuted ? '关闭' : '开启'}免打扰'),
-                  ),
-                  const PopupMenuDivider(height: 10),
-                  PopupMenuItem(
-                    height: 42,
-                    onTap: () => showConfirmDialog(
-                      context: context,
-                      title: const Text('确定删除该对话？'),
-                      onConfirm: () =>
-                          onRemove(item.id.privateId.talkerUid.toInt()),
-                    ),
-                    child: Text(
-                      '删除',
-                      style: TextStyle(color: theme.colorScheme.error),
-                    ),
-                  ),
-                ],
-              ],
-            )
-          : null,
       onTap: () {
         if (item.hasUnread()) {
           item.clearUnread();

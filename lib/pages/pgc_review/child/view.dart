@@ -20,7 +20,6 @@ import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/bili_utils.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/num_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
@@ -193,9 +192,6 @@ class _PgcReviewChildPageState extends State<PgcReviewChildPage>
               )
             : null,
         onLongPress: !isLongReview ? showMore : null,
-        onSecondaryTap: !isLongReview && !PlatformUtils.isMobile
-            ? showMore
-            : null,
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(

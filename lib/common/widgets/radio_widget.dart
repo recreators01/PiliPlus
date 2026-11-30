@@ -1,4 +1,3 @@
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
 class RadioWidget<T> extends StatefulWidget {
@@ -69,9 +68,7 @@ class RadioWidgetState<T> extends State<RadioWidget<T>> with RadioClient<T> {
           child: Radio<T>(
             value: radioValue,
             groupRegistry: _radioRegistry,
-            materialTapTargetSize: PlatformUtils.isDesktop
-                ? .padded
-                : .shrinkWrap,
+            materialTapTargetSize: .shrinkWrap,
           ),
         ),
         Text(widget.title),

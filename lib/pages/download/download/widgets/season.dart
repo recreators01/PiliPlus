@@ -7,9 +7,9 @@ import 'package:PiliPlus/common/widgets/select_mask.dart';
 import 'package:PiliPlus/models_new/download/bili_download_entry_info.dart';
 import 'package:PiliPlus/models_new/download/download_info.dart';
 import 'package:PiliPlus/pages/common/multi_select/base.dart';
+import 'package:PiliPlus/pages/download/download_action_mixin.dart';
 import 'package:PiliPlus/pages/download/page/view.dart';
 import 'package:PiliPlus/services/download/download_service.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:get/get_core/src/get_main.dart';
 import 'package:get/get_navigation/src/extension_navigation.dart';
@@ -24,11 +24,7 @@ class SeasonInfoItem extends StatelessWidget {
     required this.seasonInfo,
     required this.enableMultiSelect,
     required this.progress,
-    required this.updateSeasonDm,
-    required this.updateSeasonSeg,
-    required this.updateSeasonVolume,
-    required this.updateSeasonPlayInfo,
-    required this.updateSeasonSeasonInfo,
+    required this.onUpdate,
   });
 
   final BaseMultiSelectMixin<DownloadSeasonInfo> controller;
@@ -37,15 +33,16 @@ class SeasonInfoItem extends StatelessWidget {
   final SeasonInfo seasonInfo;
   final bool enableMultiSelect;
   final ChangeNotifier progress;
-  final ValueChanged<DownloadSeasonInfo> updateSeasonDm;
-  final ValueChanged<DownloadSeasonInfo> updateSeasonSeg;
-  final ValueChanged<DownloadSeasonInfo> updateSeasonVolume;
-  final ValueChanged<DownloadSeasonInfo> updateSeasonPlayInfo;
-  final ValueChanged<DownloadSeasonInfo> updateSeasonSeasonInfo;
+  final ValueChanged<DownloadUpdateAction> onUpdate;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = ColorScheme.of(context);
+
+    void update(DownloadUpdateAction action) {
+      Get.back();
+      onUpdate(action);
+    }
 
     void onLongPress() => enableMultiSelect
         ? null
@@ -75,41 +72,11 @@ class SeasonInfoItem extends StatelessWidget {
                   },
                   child: const Text('删除'),
                 ),
-                DialogOption(
-                  onPressed: () {
-                    Get.back();
-                    updateSeasonDm(season);
-                  },
-                  child: const Text('更新弹幕'),
-                ),
-                DialogOption(
-                  onPressed: () {
-                    Get.back();
-                    updateSeasonSeg(season);
-                  },
-                  child: const Text('更新片段'),
-                ),
-                DialogOption(
-                  onPressed: () {
-                    Get.back();
-                    updateSeasonSeasonInfo(season);
-                  },
-                  child: const Text('更新合集信息'),
-                ),
-                DialogOption(
-                  onPressed: () {
-                    Get.back();
-                    updateSeasonVolume(season);
-                  },
-                  child: const Text('更新音量均衡'),
-                ),
-                DialogOption(
-                  onPressed: () {
-                    Get.back();
-                    updateSeasonPlayInfo(season);
-                  },
-                  child: const Text('更新字幕、分段信息'),
-                ),
+                for (final action in DownloadUpdateAction.values)
+                  DialogOption(
+                    onPressed: () => update(action),
+                    child: Text(action.label),
+                  ),
               ],
             ),
           );
@@ -122,15 +89,9 @@ class SeasonInfoItem extends StatelessWidget {
             controller.onSelect(season);
             return;
           }
-          Get.to(
-            DownloadPagePage(
-              seasonInfo: seasonInfo,
-              progress: progress,
-            ),
-          );
+          Get.to(DownloadPagePage(seasonInfo: seasonInfo, progress: progress));
         },
         onLongPress: onLongPress,
-        onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: Style.safeSpace,

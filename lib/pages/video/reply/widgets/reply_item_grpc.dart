@@ -45,7 +45,6 @@ import 'package:PiliPlus/utils/feed_back.dart';
 import 'package:PiliPlus/utils/global_data.dart';
 import 'package:PiliPlus/utils/image_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
@@ -137,7 +136,6 @@ Widget _replyItemLayout({
     child: InkWell(
       onTap: onTap,
       onLongPress: onLongPress,
-      onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
       child: child,
     ),
   );
@@ -901,7 +899,6 @@ class ReplyItemGrpc extends StatelessWidget {
       borderRadius: borderRadius,
       onTap: () => replyReply?.call(replyItem, childReply.id.toInt()),
       onLongPress: showMore,
-      onSecondaryTap: PlatformUtils.isMobile ? null : showMore,
       child: Padding(
         padding: padding,
         child: TextEllipsis.rich(

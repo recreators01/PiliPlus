@@ -14,7 +14,6 @@ import 'package:PiliPlus/utils/em.dart';
 import 'package:PiliPlus/utils/extension/dimension_ext.dart';
 import 'package:PiliPlus/utils/id_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:fixnum/fixnum.dart' show Int64;
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
@@ -46,7 +45,6 @@ class SearchArchiveGrpc extends StatelessWidget {
         children: [
           InkWell(
             onLongPress: onLongPress,
-            onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
             onTap: () {
               if (item.isPugv) {
                 PageUtils.viewPgcFromUri(item.uri, isPgc: false);

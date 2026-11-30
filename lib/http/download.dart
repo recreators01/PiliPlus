@@ -2,7 +2,6 @@ import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/http/video.dart';
 import 'package:PiliPlus/models/common/account_type.dart';
 import 'package:PiliPlus/models/common/video/base_quality.dart';
-import 'package:PiliPlus/models/common/video/video_decode_type.dart';
 import 'package:PiliPlus/models/common/video/video_type.dart';
 import 'package:PiliPlus/models/video/play/url.dart';
 import 'package:PiliPlus/models_new/download/bili_download_entry_info.dart';
@@ -18,10 +17,8 @@ abstract final class DownloadHttp {
 
   static Future<BiliDownloadMediaInfo> getVideoUrl({
     required BiliDownloadEntryInfo entry,
-    SourceInfo? source,
-    PageInfo? pageData,
-    EpInfo? ep,
   }) async {
+    final ep = entry.ep;
     final isLogin = Accounts.get(AccountType.video).isLogin;
     final res = await VideoHttp.videoUrl(
       avid: entry.avid,
@@ -36,86 +33,46 @@ abstract final class DownloadHttp {
         != null when isLogin => VideoType.pgc,
         _ => VideoType.ugc,
       },
-      voiceBalance: true,
     );
     if (res case Success(:final response)) {
       final dash = response.dash;
 
-      // segments
-      entry
-        ..segments = response.clipInfoList
-        ..volume = response.volume;
+      final segments = response.clipInfoList;
+      if (segments != null && segments.isNotEmpty) entry.segments = segments;
 
       if (dash != null) {
-        final (
-          int targetQuality,
-          FormatItem targetFormat,
-          VideoDecodeFormatType targetDecode,
-          VideoItem videoDash,
-        ) = VideoUtils.findTargetVideo(
+        final videoDash = VideoUtils.findTargetVideo(
           dash.video!,
           entry.preferedVideoQuality,
-          response.acceptQuality,
-          response.supportFormats!,
           Pref.preferCodecs,
         );
         final videoUrl = VideoUtils.getCdnUrl(videoDash.playUrls);
 
         entry
-          ..typeTag = targetQuality.toString()
-          ..videoQuality = targetQuality
-          ..preferedVideoQuality = targetQuality
-          ..qualityPithyDescription =
-              targetFormat.displayDesc ??
-              VideoQuality.fromCode(targetQuality).shortDesc;
+          ..typeTag = videoDash.id.toString()
+          ..videoQuality = videoDash.id
+          ..preferedVideoQuality = videoDash.id
+          ..qualityPithyDescription = videoDash.quality.shortDesc;
 
-        final Type2File videoFile = Type2File(
-          id: videoDash.id,
-          baseUrl: videoUrl,
-          bandwidth: videoDash.bandWidth ?? 0,
-          codecid: videoDash.codecid ?? 0,
-          size: 0,
-          md5: '',
-          noRexcode: false,
-          frameRate: videoDash.frameRate ?? '',
-          width: videoDash.width ?? 1,
-          height: videoDash.height ?? 1,
-          dashDrmType: 0,
-        );
-        List<Type2File>? audioFileList;
-        final List<AudioItem>? audioList = dash.audio;
-        if (audioList != null && audioList.isNotEmpty) {
-          final preferAudioQa =
-              entry.preferedAudioQuality ?? Pref.defaultAudioQa;
-          final audioDash = VideoUtils.findTargetAudio(
-            audioList,
-            preferAudioQa,
-          );
-          final audioUrl = VideoUtils.getCdnUrl(
-            audioDash.playUrls,
-            isAudio: true,
-          );
-          audioFileList = [
-            Type2File(
-              id: audioDash.id,
-              baseUrl: audioUrl,
-              bandwidth: audioDash.bandWidth ?? 0,
-              codecid: audioDash.codecid ?? 0,
-              size: 0,
-              md5: '',
-              noRexcode: false,
-              frameRate: audioDash.frameRate ?? '',
-              width: audioDash.width ?? 1,
-              height: audioDash.height ?? 1,
-              dashDrmType: 0,
-            ),
-          ];
-          entry.hasDashAudio = true;
-        }
+        final audioList = dash.audio;
+        final audioDash = audioList == null || audioList.isEmpty
+            ? null
+            : VideoUtils.findTargetAudio(
+                audioList,
+                entry.preferedAudioQuality ?? Pref.defaultAudioQa,
+              );
+        entry.hasDashAudio = audioDash != null;
         return Type2(
           duration: dash.duration!,
-          video: [videoFile],
-          audio: audioFileList,
+          video: [Type2File.fromTrack(videoDash, videoUrl)],
+          audio: audioDash == null
+              ? null
+              : [
+                  Type2File.fromTrack(
+                    audioDash,
+                    VideoUtils.getCdnUrl(audioDash.playUrls, isAudio: true),
+                  ),
+                ],
           referer: referer,
           userAgent: userAgent,
         );
@@ -158,7 +115,7 @@ abstract final class DownloadHttp {
         ];
 
         return Type1(
-          from: pageData?.from ?? ep?.from,
+          from: entry.pageData?.from ?? ep?.from,
           quality: entry.preferedVideoQuality,
           typeTag: entry.typeTag,
           description: description,

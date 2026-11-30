@@ -1,9 +1,6 @@
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:material_ui/material_ui.dart';
 
-final EdgeInsets _padding = PlatformUtils.isMobile
-    ? const .symmetric(horizontal: 16, vertical: 14)
-    : const .symmetric(horizontal: 16, vertical: 10);
+const EdgeInsets _padding = .symmetric(horizontal: 16, vertical: 14);
 
 class DialogOption extends StatelessWidget {
   const DialogOption({

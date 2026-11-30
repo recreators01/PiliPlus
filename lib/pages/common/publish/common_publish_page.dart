@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' show max;
 
 import 'package:PiliPlus/models/common/publish_panel_type.dart';
@@ -41,7 +40,7 @@ abstract class CommonPublishPageState<T extends CommonPublishPage>
   bool hasPub = false;
   void initPubState();
 
-  bool get handleKeyboard => Platform.isAndroid && widget.autofocus;
+  bool get handleKeyboard => widget.autofocus;
 
   late ThemeData theme;
 

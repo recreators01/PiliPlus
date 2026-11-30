@@ -1,7 +1,6 @@
 import 'package:PiliPlus/common/widgets/badge.dart';
 import 'package:PiliPlus/models/common/video/base_quality.dart';
 import 'package:PiliPlus/models/common/video/video_type.dart';
-import 'package:PiliPlus/models/video/play/url.dart' show Volume;
 import 'package:PiliPlus/models_new/download/download_info.dart';
 import 'package:PiliPlus/models_new/sponsor_block/segment_item.dart';
 import 'package:PiliPlus/models_new/video/video_play_info/subtitle.dart';
@@ -9,8 +8,6 @@ import 'package:PiliPlus/models_new/video/video_play_info/view_point.dart';
 import 'package:PiliPlus/pages/common/multi_select/base.dart'
     show MultiSelectData;
 import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/path_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:get/route_manager.dart';
 import 'package:material_ui/material_ui.dart';
@@ -54,7 +51,6 @@ class BiliDownloadEntryInfo with MultiSelectData {
   SeasonInfo? seasonInfo;
   List<Subtitle>? subtitles;
   List<ViewPoint>? viewPoints;
-  Volume? volume;
 
   late String pageDirPath;
   late String entryDirPath;
@@ -138,18 +134,11 @@ class BiliDownloadEntryInfo with MultiSelectData {
             );
           },
         ),
-        if (PlatformUtils.isDesktop)
-          PopupMenuItem(
-            height: 38,
-            child: const Text('打开本地文件夹', style: TextStyle(fontSize: 13)),
-            onTap: () => PathUtils.openDir(entryDirPath),
-          )
-        else
-          PopupMenuItem(
-            height: 38,
-            child: const Text('复制缓存路径', style: TextStyle(fontSize: 13)),
-            onTap: () => Utils.copyText(entryDirPath),
-          ),
+        PopupMenuItem(
+          height: 38,
+          child: const Text('复制缓存路径', style: TextStyle(fontSize: 13)),
+          onTap: () => Utils.copyText(entryDirPath),
+        ),
         if (ownerId case final mid?)
           PopupMenuItem(
             height: 38,
@@ -196,7 +185,6 @@ class BiliDownloadEntryInfo with MultiSelectData {
     this.seasonInfo,
     this.subtitles,
     this.viewPoints,
-    this.volume,
   });
 
   factory BiliDownloadEntryInfo.fromJson(
@@ -245,7 +233,6 @@ class BiliDownloadEntryInfo with MultiSelectData {
         : null,
     subtitles: LocalSubtitle.fromCache(json['subtitles'], entryDirPath),
     viewPoints: ViewPoint.fromCache(json['view_points']),
-    volume: .fromCache(json['volume']),
   );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -281,7 +268,6 @@ class BiliDownloadEntryInfo with MultiSelectData {
     'season_info': ?seasonInfo?.toJson(),
     'subtitles': ?subtitles?.map((e) => e.toJson()).toList(),
     'view_points': ?viewPoints?.map((e) => e.toJson()).toList(),
-    'volume': ?volume?.toJson(),
   };
 
   @override

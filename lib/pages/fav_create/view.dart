@@ -11,7 +11,6 @@ import 'package:PiliPlus/http/msg.dart';
 import 'package:PiliPlus/utils/bili_utils.dart';
 import 'package:PiliPlus/utils/extension/file_ext.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -132,7 +131,7 @@ class _CreateFavPageState extends State<CreateFavPage> {
       );
       if (pickedFile != null && mounted) {
         String imgPath = pickedFile.path;
-        if (PlatformUtils.isMobile) {
+        {
           final croppedFile = await ImageCropper.platform.cropImage(
             sourcePath: imgPath,
             uiSettings: [
@@ -173,9 +172,7 @@ class _CreateFavPageState extends State<CreateFavPage> {
               res.toast();
             }
           }
-          if (PlatformUtils.isMobile) {
-            File(imgPath).tryDel();
-          }
+          File(imgPath).tryDel();
         });
       }
     } catch (e) {

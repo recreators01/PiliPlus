@@ -1,4 +1,3 @@
-import 'dart:io' show Platform;
 
 import 'package:PiliPlus/utils/android/android_helper.dart';
 import 'package:PiliPlus/utils/android/bindings.g.dart';
@@ -25,7 +24,6 @@ abstract final class MaxScreenSize {
   }
 
   static bool isWindowMode({required num width, required num height}) {
-    if (!Platform.isAndroid) return false;
     width = width.round();
     height = height.round();
     final hasWidthMatch = width == _maxWidth || width == _maxHeight;

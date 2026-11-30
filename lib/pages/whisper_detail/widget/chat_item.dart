@@ -36,14 +36,12 @@ class ChatItem extends StatelessWidget {
     required this.item,
     required this.eInfos,
     required this.onLongPress,
-    required this.onSecondaryTapUp,
     required this.isOwner,
   });
 
   final Msg item;
   final List<EmotionInfo>? eInfos;
   final VoidCallback onLongPress;
-  final GestureTapUpCallback? onSecondaryTapUp;
   final bool isOwner;
 
   // 消息来源
@@ -154,7 +152,6 @@ class ChatItem extends StatelessWidget {
         GestureDetector(
           behavior: .opaque,
           onLongPress: onLongPress,
-          onSecondaryTapUp: onSecondaryTapUp,
           child: child,
         ),
       ],

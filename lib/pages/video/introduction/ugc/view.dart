@@ -40,7 +40,6 @@ import 'package:PiliPlus/utils/feed_back.dart';
 import 'package:PiliPlus/utils/id_utils.dart';
 import 'package:PiliPlus/utils/num_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/request_utils.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
@@ -139,20 +138,17 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
                       const SizedBox(height: 2),
                       _buildArgueInfo(argueMsg),
                     ],
-                  if (isHorizontal && PlatformUtils.isDesktop)
-                    ..._infos(videoDetail)
-                  else
-                    Obx(
-                      () => AnimatedHeightWidgetExt(
-                        expand: introController.expand.value,
-                        duration: const Duration(milliseconds: 300),
-                        child: TranslucentColumn(
-                          mainAxisSize: .min,
-                          crossAxisAlignment: .start,
-                          children: _infos(videoDetail),
-                        ),
+                  Obx(
+                    () => AnimatedHeightWidgetExt(
+                      expand: introController.expand.value,
+                      duration: const Duration(milliseconds: 300),
+                      child: TranslucentColumn(
+                        mainAxisSize: .min,
+                        crossAxisAlignment: .start,
+                        children: _infos(videoDetail),
                       ),
                     ),
+                  ),
                   Obx(
                     () => introController.status.value
                         ? const SizedBox.shrink()
@@ -242,8 +238,6 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
   ) {
     if (isLoading) {
       return _buildVideoTitle(videoDetail);
-    } else if (isHorizontal && PlatformUtils.isDesktop) {
-      return _buildVideoTitle(videoDetail, isSelectable: true);
     }
     return Obx(
       () => ExpandablePanel(
@@ -789,10 +783,6 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
           onTap();
         }
       },
-      onSecondaryTap:
-          PlatformUtils.isDesktop && introController.horizontalMemberPage
-          ? onTap
-          : null,
       child: Row(
         children: [
           Stack(
@@ -897,12 +887,6 @@ class _UgcIntroPanelState extends State<UgcIntroPanel> {
   ) => GestureDetector(
     onTap: onPushMember,
     behavior: .opaque,
-    onSecondaryTap:
-        PlatformUtils.isDesktop && introController.horizontalMemberPage
-        ? () => Get.toNamed(
-            '/member?mid=${introController.userStat.value.card?.mid}&from_view_aid=${videoDetailCtr.aid}',
-          )
-        : null,
     child: Obx(
       () {
         final userStat = introController.userStat.value;

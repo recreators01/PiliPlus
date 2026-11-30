@@ -22,8 +22,6 @@ import 'package:PiliPlus/pages/whisper_link_setting/view.dart';
 import 'package:PiliPlus/utils/extension/file_ext.dart';
 import 'package:PiliPlus/utils/extension/num_ext.dart';
 import 'package:PiliPlus/utils/feed_back.dart';
-import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -174,10 +172,6 @@ class _WhisperDetailPageState
                     item: item,
                     eInfos: _whisperDetailController.eInfos,
                     onLongPress: () => onLongPress(index, item, isOwner),
-                    onSecondaryTapUp: PlatformUtils.isDesktop
-                        ? (e) =>
-                              _showMenu(e.globalPosition, index, item, isOwner)
-                        : null,
                     isOwner: isOwner,
                   );
                 },
@@ -190,32 +184,6 @@ class _WhisperDetailPageState
         onReload: _whisperDetailController.onReload,
       ),
     };
-  }
-
-  void _showMenu(Offset offset, int index, Msg item, bool isOwner) {
-    showMenu(
-      context: context,
-      position: PageUtils.menuPosition(offset),
-      items: [
-        if (isOwner)
-          PopupMenuItem(
-            height: 42,
-            onTap: () => _whisperDetailController.sendMsg(
-              message: '${item.msgKey}',
-              onClearText: editController.clear,
-              msgType: .EN_MSG_TYPE_DRAW_BACK,
-              index: index,
-            ),
-            child: const Text('撤回', style: TextStyle(fontSize: 14)),
-          )
-        else
-          PopupMenuItem(
-            height: 42,
-            onTap: () => onReport(item),
-            child: const Text('举报', style: TextStyle(fontSize: 14)),
-          ),
-      ],
-    );
   }
 
   void onReport(Msg item) {
@@ -351,9 +319,7 @@ class _WhisperDetailPageState
                                 onClearText: editController.clear,
                               )
                               .whenComplete(() {
-                                if (PlatformUtils.isMobile) {
-                                  File(path).tryDel();
-                                }
+                                File(path).tryDel();
                               });
                         } else {
                           SmartDialog.dismiss();

@@ -5,8 +5,6 @@ import 'package:PiliPlus/common/widgets/selection_text.dart';
 import 'package:PiliPlus/http/user.dart';
 import 'package:PiliPlus/pages/common/publish/publish_route.dart';
 import 'package:PiliPlus/utils/image_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
-import 'package:PiliPlus/utils/utils.dart';
 import 'package:get/get_core/src/get_main.dart';
 import 'package:get/get_navigation/src/extension_navigation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -98,26 +96,15 @@ void imageSaveDialog({
                           icon: const Icon(Icons.watch_later_outlined),
                         ),
                       if (cover != null && cover.isNotEmpty) ...[
-                        if (PlatformUtils.isMobile)
-                          iconButton(
-                            iconSize: _iconSize,
-                            tooltip: '分享',
-                            onPressed: () {
-                              Get.back();
-                              ImageUtils.onShareImg(cover);
-                            },
-                            icon: const Icon(Icons.share),
-                          )
-                        else
-                          iconButton(
-                            iconSize: 18,
-                            tooltip: '复制链接',
-                            onPressed: () {
-                              Get.back();
-                              Utils.copyText(cover);
-                            },
-                            icon: const Icon(Icons.copy),
-                          ),
+                        iconButton(
+                          iconSize: _iconSize,
+                          tooltip: '分享',
+                          onPressed: () {
+                            Get.back();
+                            ImageUtils.onShareImg(cover);
+                          },
+                          icon: const Icon(Icons.share),
+                        ),
                         iconButton(
                           iconSize: _iconSize,
                           tooltip: '保存封面图',

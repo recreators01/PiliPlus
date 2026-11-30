@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:PiliPlus/pages/video/pay_coins/view.dart';
 import 'package:PiliPlus/utils/global_data.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
@@ -86,9 +85,7 @@ mixin TripleMixin on GetxController, TickerProvider {
 
   bool get isTripling => _tripleAnimCtr?.status == .forward;
 
-  static final _duration = PlatformUtils.isMobile
-      ? const Duration(milliseconds: 200)
-      : const Duration(milliseconds: 255);
+  static const _duration = Duration(milliseconds: 200);
 
   void onStartTriple() {
     _timer ??= Timer(_duration, () {

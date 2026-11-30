@@ -12,7 +12,6 @@ import 'package:PiliPlus/pages/msg_feed_top/sys_msg/controller.dart';
 import 'package:PiliPlus/utils/app_scheme.dart';
 import 'package:PiliPlus/utils/id_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart' hide ListTile;
@@ -95,7 +94,6 @@ class _SysMsgPageState extends State<SysMsgPage> {
               return ListTile(
                 safeArea: true,
                 onLongPress: onLongPress,
-                onSecondaryTap: PlatformUtils.isMobile ? null : onLongPress,
                 title: Text(
                   "${item.title}",
                   style: theme.textTheme.titleMedium,

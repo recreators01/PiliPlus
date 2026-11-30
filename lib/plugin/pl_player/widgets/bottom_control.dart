@@ -5,7 +5,6 @@ import 'package:PiliPlus/plugin/pl_player/controller.dart';
 import 'package:PiliPlus/plugin/pl_player/view/view.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/feed_back.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,37 +34,15 @@ class BottomControl extends StatelessWidget {
   void onDragUpdate(ThumbDragDetails duration) {
     if (!controller.isFileSource && controller.showSeekPreview) {
       controller.updatePreviewIndex(duration.seconds);
-      if (controller.hoverDx != null) {
-        controller.hoverDx = duration.localPosition.dx;
-      }
     }
     controller.seekPosition.value = duration.seconds;
   }
 
   void onSeek(int milliseconds) {
     controller
-      ..hoverDx = null
       ..position.value = milliseconds ~/ 1000
       ..onSeekEnd()
       ..seekTo(Duration(milliseconds: milliseconds));
-  }
-
-  void _onHover(double dx, int seconds) {
-    if (animCtr.isAnimating) return;
-    if (controller.isSeeking.rawValue) return;
-    controller
-      ..hoverDx = dx
-      ..seekPosition.value = seconds
-      ..updatePreviewIndex(seconds);
-  }
-
-  void _onExit() {
-    if (controller.isSeeking.rawValue || controller.hoverDx == null) {
-      return;
-    }
-    controller
-      ..hidePreview()
-      ..hideTaskControls();
   }
 
   @override
@@ -76,11 +53,6 @@ class BottomControl extends StatelessWidget {
         : colorScheme.primary;
     final thumbGlowColor = primary.withAlpha(80);
     final bufferedBarColor = primary.withValues(alpha: 0.4);
-
-    final enableHover =
-        PlatformUtils.isDesktop &&
-        controller.showSeekPreview &&
-        !controller.isFileSource;
 
     return Padding(
       padding: const .symmetric(horizontal: 10, vertical: 12),
@@ -112,8 +84,6 @@ class BottomControl extends StatelessWidget {
                         onDragStart: onDragStart,
                         onDragUpdate: onDragUpdate,
                         onSeek: onSeek,
-                        onHover: enableHover ? _onHover : null,
-                        onExit: enableHover ? _onExit : null,
                       ),
                     ),
                     if (controller.enableBlock &&
@@ -133,9 +103,6 @@ class BottomControl extends StatelessWidget {
                         padding: const .only(bottom: 8.75),
                         child: ViewPointSegmentProgressBar(
                           segments: videoDetailController.viewPointList,
-                          onSeek: PlatformUtils.isDesktop
-                              ? controller.seekTo
-                              : null,
                         ),
                       ),
                     if (videoDetailController.showDmTrendChart.value)

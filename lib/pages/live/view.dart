@@ -20,7 +20,6 @@ import 'package:PiliPlus/pages/search/widgets/search_text.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/grid.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/theme_utils.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
@@ -365,9 +364,6 @@ class _LivePageState extends State<LivePage>
                       Feedback.forLongPress(context);
                       Get.toNamed('/member?mid=${item.uid}');
                     },
-                    onSecondaryTap: PlatformUtils.isMobile
-                        ? null
-                        : () => Get.toNamed('/member?mid=${item.uid}'),
                     child: Column(
                       spacing: 6,
                       mainAxisSize: .min,

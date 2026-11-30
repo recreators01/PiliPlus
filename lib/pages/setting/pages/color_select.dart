@@ -1,5 +1,3 @@
-import 'dart:io' show Platform;
-
 import 'package:PiliPlus/common/skeleton/video_card_h.dart';
 import 'package:PiliPlus/common/skeleton/video_card_v.dart';
 import 'package:PiliPlus/common/style.dart';
@@ -136,21 +134,20 @@ class _ColorSelectPageState extends State<ColorSelectPage> {
               },
             ),
           ),
-          if (!Platform.isIOS)
-            Obx(
-              () => ListTile(
-                title: const Text('动态取色'),
-                leading: ExcludeFocus(
-                  child: Checkbox(
-                    value: ctr.dynamicColor.value,
-                    onChanged: _onChanged,
-                    materialTapTargetSize: .shrinkWrap,
-                    visualDensity: const .new(horizontal: -4, vertical: -4),
-                  ),
+          Obx(
+            () => ListTile(
+              title: const Text('动态取色'),
+              leading: ExcludeFocus(
+                child: Checkbox(
+                  value: ctr.dynamicColor.value,
+                  onChanged: _onChanged,
+                  materialTapTargetSize: .shrinkWrap,
+                  visualDensity: const .new(horizontal: -4, vertical: -4),
                 ),
-                onTap: _onChanged,
               ),
+              onTap: _onChanged,
             ),
+          ),
           Padding(
             padding: padding + const .all(12),
             child: Obx(_buildColorPanel),

@@ -37,7 +37,6 @@ import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/image_utils.dart';
 import 'package:PiliPlus/utils/num_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
@@ -122,8 +121,7 @@ class UserInfoCard extends StatelessWidget {
     return GestureDetector(
       behavior: .opaque,
       onTap: onTap,
-      onLongPress: PlatformUtils.isMobile ? onShowCount : null,
-      onSecondaryTap: PlatformUtils.isDesktop ? onShowCount : null,
+      onLongPress: onShowCount,
       child: Align(
         alignment: type.alignment,
         widthFactor: 1.0,

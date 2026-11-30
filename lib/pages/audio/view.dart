@@ -18,8 +18,6 @@ import 'package:PiliPlus/models/common/image_preview_type.dart';
 import 'package:PiliPlus/models/common/image_type.dart';
 import 'package:PiliPlus/pages/audio/controller.dart';
 import 'package:PiliPlus/pages/audio/volume_button.dart';
-import 'package:PiliPlus/pages/setting/models/play_settings.dart'
-    show showPlayerVolumeDialog;
 import 'package:PiliPlus/pages/video/introduction/ugc/widgets/action_item.dart';
 import 'package:PiliPlus/pages/video/widgets/header_control.dart'
     show HeaderControlState;
@@ -32,11 +30,9 @@ import 'package:PiliPlus/utils/extension/string_ext.dart';
 import 'package:PiliPlus/utils/extension/theme_ext.dart';
 import 'package:PiliPlus/utils/num_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/utils.dart';
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
@@ -391,10 +387,7 @@ class _AudioPageState extends State<AudioPage> {
             );
           }
           return FractionallySizedBox(
-            heightFactor:
-                PlatformUtils.isMobile && !MediaQuery.isPortraitOf(context)
-                ? 1.0
-                : 0.7,
+            heightFactor: !MediaQuery.isPortraitOf(context) ? 1.0 : 0.7,
             alignment: Alignment.bottomCenter,
             child: Column(
               children: [
@@ -637,23 +630,6 @@ class _AudioPageState extends State<AudioPage> {
                     HeaderControlState.showPlayerInfo(context, player: player);
                   },
                 ),
-                if (PlatformUtils.isMobile)
-                  ListTile(
-                    dense: true,
-                    leading: const Icon(Icons.volume_up, size: 20),
-                    title: Text(
-                      '播放器音量: ${player.getProperty('volume').subLength(3)}%',
-                      style: const TextStyle(fontSize: 14),
-                    ),
-                    onTap: () {
-                      Get.back();
-                      showPlayerVolumeDialog(
-                        context,
-                        () {},
-                        onChanged: player.setVolume,
-                      );
-                    },
-                  ),
               ],
             ],
           ),
@@ -814,15 +790,13 @@ class _AudioPageState extends State<AudioPage> {
         ],
       );
     }
-    if (kDebugMode || PlatformUtils.isDesktop) {
-      child = Row(
-        spacing: 10,
-        children: [
-          Expanded(child: child),
-          VolumeButton(controller: _controller),
-        ],
-      );
-    }
+    child = Row(
+      spacing: 10,
+      children: [
+        Expanded(child: child),
+        VolumeButton(controller: _controller),
+      ],
+    );
     return child;
   }
 

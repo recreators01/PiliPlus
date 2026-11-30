@@ -1,20 +1,14 @@
-import 'dart:io';
-
 import 'package:PiliPlus/models/common/video/base_quality.dart';
 import 'package:PiliPlus/models/common/video/cdn_type.dart';
 import 'package:PiliPlus/models/common/video/video_decode_type.dart';
 import 'package:PiliPlus/pages/setting/models/model.dart';
 import 'package:PiliPlus/pages/setting/widgets/ordered_multi_select_dialog.dart';
 import 'package:PiliPlus/pages/setting/widgets/select_dialog.dart';
-import 'package:PiliPlus/plugin/pl_player/models/audio_output_type.dart';
-import 'package:PiliPlus/plugin/pl_player/models/hwdec_type.dart';
 import 'package:PiliPlus/utils/filtering_text.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:PiliPlus/utils/video_utils.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:get/get.dart';
 import 'package:material_design_icons_flutter/material_design_icons_flutter.dart';
@@ -81,46 +75,30 @@ List<SettingsModel> get videoSettings => [
     defaultVal: false,
     onChanged: (value) => VideoUtils.disableAudioCDN = value,
   ),
-  NormalModel(
+  _qualitySetting(
     title: '默认画质',
-    leading: const Icon(Icons.video_settings_outlined),
-    getSubtitle: () =>
-        '当前画质：${VideoQuality.fromCode(Pref.defaultVideoQa).desc}',
-    onTap: _showVideoQaDialog,
+    key: SettingBoxKey.defaultVideoQa,
+    current: () => VideoQuality.fromCode(Pref.defaultVideoQa),
+    values: VideoQuality.values,
   ),
-  NormalModel(
-    title: '蜂窝网络画质',
-    leading: const Icon(Icons.video_settings_outlined),
-    getSubtitle: () =>
-        '当前画质：${VideoQuality.fromCode(Pref.defaultVideoQaCellular).desc}',
-    onTap: _showVideoCellularQaDialog,
+  _qualitySetting(
+    title: '半屏默认画质',
+    key: SettingBoxKey.halfScreenVideoQa,
+    current: () => VideoQuality.fromCode(Pref.halfScreenVideoQa),
+    values: VideoQuality.values,
   ),
-  NormalModel(
+  _qualitySetting(
     title: '默认音质',
-    leading: const Icon(Icons.music_video_outlined),
-    getSubtitle: () =>
-        '当前音质：${AudioQuality.fromCode(Pref.defaultAudioQa).desc}',
-    onTap: _showAudioQaDialog,
+    key: SettingBoxKey.defaultAudioQa,
+    current: () => AudioQuality.fromCode(Pref.defaultAudioQa),
+    values: AudioQuality.values,
+    isAudio: true,
   ),
-  NormalModel(
-    title: '蜂窝网络音质',
-    leading: const Icon(Icons.music_video_outlined),
-    getSubtitle: () =>
-        '当前音质：${AudioQuality.fromCode(Pref.defaultAudioQaCellular).desc}',
-    onTap: _showAudioCellularQaDialog,
-  ),
-  NormalModel(
+  _qualitySetting(
     title: '直播默认画质',
-    leading: const Icon(Icons.video_settings_outlined),
-    getSubtitle: () => '当前画质：${LiveQuality.fromCode(Pref.liveQuality).desc}',
-    onTap: _showLiveQaDialog,
-  ),
-  NormalModel(
-    title: '蜂窝网络直播默认画质',
-    leading: const Icon(Icons.video_settings_outlined),
-    getSubtitle: () =>
-        '当前画质：${LiveQuality.fromCode(Pref.liveQualityCellular).desc}',
-    onTap: _showLiveCellularQaDialog,
+    key: SettingBoxKey.liveQuality,
+    current: () => LiveQuality.fromCode(Pref.liveQuality),
+    values: LiveQuality.values,
   ),
   NormalModel(
     title: '首选解码格式',
@@ -130,64 +108,18 @@ List<SettingsModel> get videoSettings => [
     onTap: _showCodecsDialog,
   ),
   NormalModel(
-    title: '蜂窝网络首选解码格式',
-    leading: const Icon(Icons.movie_creation_outlined),
-    getSubtitle: () =>
-        '首选解码格式：${(Pref.preferCodecsCellular.map((i) => i.name).join(","))}，请根据设备支持情况与需求调整',
-    onTap: _showCellularCodecsDialog,
-  ),
-  if (kDebugMode || Platform.isAndroid)
-    NormalModel(
-      title: '音频输出设备',
-      leading: const Icon(Icons.speaker_outlined),
-      getSubtitle: () => '当前：${Pref.audioOutput}',
-      onTap: _showAudioOutputDialog,
-    ),
-  NormalModel(
-    title: '缓冲大小',
-    leading: const Icon(Icons.storage_outlined),
-    getSubtitle: () =>
-        '当前：${Pref.bufferSize}MB。点播视频的前向和后向缓冲区大小（此选项即mpv的--demuxer-max-bytes，--demuxer-max-back-bytes）。直播流请设置下方的直播缓冲大小',
-    onTap: _showBufferSizeDialog,
-  ),
-  NormalModel(
-    title: '缓冲时长',
+    title: '点播缓冲时长',
     leading: const Icon(Icons.av_timer),
-    getSubtitle: () =>
-        '当前：${Pref.bufferSec}s。点播视频的实际缓冲为大小与时长二者的最小值（此选项即mpv的--cache-secs）。直播流该选项无效，请设置下方的直播缓冲时长',
+    getSubtitle: () => '当前：${Pref.bufferSec}s。控制目标缓冲时长，直播流使用下方配置',
     onTap: _showBufferSecDialog,
-  ),
-  NormalModel(
-    title: '直播缓冲大小',
-    leading: const Icon(Icons.storage_outlined),
-    getSubtitle: () =>
-        '当前：${Pref.liveBufferSize > 0 ? '${Pref.liveBufferSize}MB' : '跟随缓冲大小（${(Pref.bufferSize * 2).toStringAsFixed(0)}MB）'}。仅对直播流生效，小于等于0时使用缓冲大小的2倍（此选项即mpv的--demuxer-max-bytes）',
-    onTap: _showLiveBufferSizeDialog,
   ),
   NormalModel(
     title: '直播缓冲时长',
     leading: const Icon(Icons.av_timer),
     getSubtitle: () =>
-        '当前：${Pref.liveBufferSec > 0 ? '${Pref.liveBufferSec}s' : '不限制'}。仅对直播流生效，大于0时可限制直播缓冲时长以降低延迟（此选项即mpv的--cache-secs）',
-    onTap: _showLiveBufferSecDialog,
-  ),
-  NormalModel(
-    title: '自动同步',
-    leading: const Icon(Icons.sync_rounded),
-    getSubtitle: () => '当前：${Pref.autosync}（此项即mpv的--autosync）',
-    onTap: _showAutoSyncDialog,
-  ),
-  NormalModel(
-    title: '视频同步',
-    leading: const Icon(Icons.view_timeline_outlined),
-    getSubtitle: () => '当前：${Pref.videoSync}（此项即mpv的--video-sync）',
-    onTap: _showVideoSyncDialog,
-  ),
-  NormalModel(
-    title: '硬解模式',
-    leading: const Icon(Icons.memory_outlined),
-    getSubtitle: () => '当前：${Pref.hardwareDecoding}（此项即mpv的--hwdec）',
-    onTap: _showHwDecDialog,
+        '当前：${Pref.liveBufferSec > 0 ? '${Pref.liveBufferSec}s' : '默认'}。仅对直播流生效',
+    onTap: (context, setState) =>
+        _showBufferSecDialog(context, setState, isLive: true),
   ),
 ];
 
@@ -247,119 +179,33 @@ Future<void> _showLiveCDNDialog(
   }
 }
 
-Future<void> _showVideoQaDialog(
-  BuildContext context,
-  VoidCallback setState,
-) async {
-  final res = await showDialog<int>(
-    context: context,
-    builder: (context) => SelectDialog<int>(
-      title: '默认画质',
-      value: Pref.defaultVideoQa,
-      values: VideoQuality.values.map((e) => (e.code, e.desc)).toList(),
-    ),
-  );
-  if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.defaultVideoQa, res);
-    setState();
-  }
-}
-
-Future<void> _showVideoCellularQaDialog(
-  BuildContext context,
-  VoidCallback setState,
-) async {
-  final res = await showDialog<int>(
-    context: context,
-    builder: (context) => SelectDialog<int>(
-      title: '蜂窝网络画质',
-      value: Pref.defaultVideoQaCellular,
-      values: VideoQuality.values.map((e) => (e.code, e.desc)).toList(),
-    ),
-  );
-  if (res != null) {
-    await GStorage.setting.put(
-      SettingBoxKey.defaultVideoQaCellular,
-      res,
+NormalModel _qualitySetting({
+  required String title,
+  required String key,
+  required BaseQuality Function() current,
+  required List<BaseQuality> values,
+  bool isAudio = false,
+}) => NormalModel(
+  title: title,
+  leading: Icon(
+    isAudio ? Icons.music_video_outlined : Icons.video_settings_outlined,
+  ),
+  getSubtitle: () => '当前${isAudio ? '音质' : '画质'}：${current().desc}',
+  onTap: (context, setState) async {
+    final result = await showDialog<int>(
+      context: context,
+      builder: (context) => SelectDialog<int>(
+        title: title,
+        value: current().code,
+        values: [for (final quality in values) (quality.code, quality.desc)],
+      ),
     );
-    setState();
-  }
-}
-
-Future<void> _showAudioQaDialog(
-  BuildContext context,
-  VoidCallback setState,
-) async {
-  final res = await showDialog<int>(
-    context: context,
-    builder: (context) => SelectDialog<int>(
-      title: '默认音质',
-      value: Pref.defaultAudioQa,
-      values: AudioQuality.values.map((e) => (e.code, e.desc)).toList(),
-    ),
-  );
-  if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.defaultAudioQa, res);
-    setState();
-  }
-}
-
-Future<void> _showAudioCellularQaDialog(
-  BuildContext context,
-  VoidCallback setState,
-) async {
-  final res = await showDialog<int>(
-    context: context,
-    builder: (context) => SelectDialog<int>(
-      title: '蜂窝网络音质',
-      value: Pref.defaultAudioQaCellular,
-      values: AudioQuality.values.map((e) => (e.code, e.desc)).toList(),
-    ),
-  );
-  if (res != null) {
-    await GStorage.setting.put(
-      SettingBoxKey.defaultAudioQaCellular,
-      res,
-    );
-    setState();
-  }
-}
-
-Future<void> _showLiveQaDialog(
-  BuildContext context,
-  VoidCallback setState,
-) async {
-  final res = await showDialog<int>(
-    context: context,
-    builder: (context) => SelectDialog<int>(
-      title: '直播默认画质',
-      value: Pref.liveQuality,
-      values: LiveQuality.values.map((e) => (e.code, e.desc)).toList(),
-    ),
-  );
-  if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.liveQuality, res);
-    setState();
-  }
-}
-
-Future<void> _showLiveCellularQaDialog(
-  BuildContext context,
-  VoidCallback setState,
-) async {
-  final res = await showDialog<int>(
-    context: context,
-    builder: (context) => SelectDialog<int>(
-      title: '蜂窝网络直播默认画质',
-      value: Pref.liveQualityCellular,
-      values: LiveQuality.values.map((e) => (e.code, e.desc)).toList(),
-    ),
-  );
-  if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.liveQualityCellular, res);
-    setState();
-  }
-}
+    if (result != null) {
+      await GStorage.setting.put(key, result);
+      setState();
+    }
+  },
+);
 
 Future<void> _showCodecsDialog(
   BuildContext context,
@@ -382,161 +228,24 @@ Future<void> _showCodecsDialog(
   }
 }
 
-Future<void> _showCellularCodecsDialog(
-  BuildContext context,
-  VoidCallback setState,
-) async {
-  final res = await showDialog<List<VideoDecodeFormatType>>(
-    context: context,
-    builder: (context) => OrderedMultiSelectDialog<VideoDecodeFormatType>(
-      title: const Text('蜂窝网络首选解码格式'),
-      initValues: Pref.preferCodecsCellular,
-      values: {for (final e in VideoDecodeFormatType.values) e: e.name},
-    ),
-  );
-  if (res != null && res.isNotEmpty) {
-    await GStorage.setting.put(
-      SettingBoxKey.preferCodecsCellular,
-      res.map((i) => i.name).toList(),
-    );
-    setState();
-  }
-}
-
-Future<void> _showAudioOutputDialog(
-  BuildContext context,
-  VoidCallback setState,
-) async {
-  final res = await showDialog<List<String>>(
-    context: context,
-    builder: (context) => OrderedMultiSelectDialog<String>(
-      title: const Text('音频输出设备'),
-      initValues: Pref.audioOutput.split(','),
-      values: {
-        for (final e in AudioOutput.values) e.name: e.label,
-      },
-    ),
-  );
-  if (res != null && res.isNotEmpty) {
-    await GStorage.setting.put(
-      SettingBoxKey.audioOutput,
-      res.join(','),
-    );
-    setState();
-  }
-}
-
-Future<void> _showVideoSyncDialog(
-  BuildContext context,
-  VoidCallback setState,
-) async {
-  final res = await showDialog<String>(
-    context: context,
-    builder: (context) => SelectDialog<String>(
-      title: '视频同步',
-      value: Pref.videoSync,
-      values: const [
-        'audio',
-        'display-resample',
-        'display-resample-vdrop',
-        'display-resample-desync',
-        'display-tempo',
-        'display-vdrop',
-        'display-adrop',
-        'display-desync',
-        'desync',
-      ].map((e) => (e, e)).toList(),
-    ),
-  );
-  if (res != null) {
-    await GStorage.setting.put(SettingBoxKey.videoSync, res);
-    setState();
-  }
-}
-
-Future<void> _showHwDecDialog(
-  BuildContext context,
-  VoidCallback setState,
-) async {
-  final res = await showDialog<List<String>>(
-    context: context,
-    builder: (context) => OrderedMultiSelectDialog<String>(
-      title: const Text('硬解模式'),
-      initValues: Pref.hardwareDecoding.split(','),
-      values: {
-        for (final e in HwDecType.values) e.hwdec: '${e.hwdec}\n${e.desc}',
-      },
-    ),
-  );
-  if (res != null && res.isNotEmpty) {
-    await GStorage.setting.put(
-      SettingBoxKey.hardwareDecoding,
-      res.join(','),
-    );
-    setState();
-  }
-}
-
-void _showAutoSyncDialog(BuildContext context, VoidCallback setState) {
-  String autosync = Pref.autosync.toString();
-  showDialog(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: const Text('自动同步'),
-      content: TextFormField(
-        autofocus: true,
-        initialValue: autosync,
-        keyboardType: TextInputType.number,
-        onChanged: (value) => autosync = value,
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-      ),
-      actions: [
-        TextButton(
-          onPressed: Get.back,
-          child: Text(
-            '取消',
-            style: TextStyle(color: ColorScheme.of(context).outline),
-          ),
-        ),
-        TextButton(
-          onPressed: () async {
-            try {
-              // validate
-              int.parse(autosync);
-              Get.back();
-              await GStorage.setting.put(SettingBoxKey.autosync, autosync);
-              setState();
-            } catch (e) {
-              SmartDialog.showToast(e.toString());
-            }
-          },
-          child: const Text('确定'),
-        ),
-      ],
-    ),
-  );
-}
-
-void _showDecimalDialog(
+void _showBufferSecDialog(
   BuildContext context,
   VoidCallback setState, {
-  required String key,
-  required double defVal,
-  required String title,
-  required String? suffix,
+  bool isLive = false,
 }) {
-  String value = (GStorage.setting.get(key) ?? defVal).toString();
+  final key = isLive ? SettingBoxKey.liveBufferSec : SettingBoxKey.bufferSec;
+  String value = (isLive ? Pref.liveBufferSec : Pref.bufferSec).toString();
   showDialog(
     context: context,
     builder: (context) => AlertDialog(
-      title: Text(title),
+      title: Text(isLive ? '直播缓冲时长' : '缓冲时长'),
       content: TextFormField(
         autofocus: true,
         initialValue: value,
         keyboardType: const .numberWithOptions(decimal: true),
         onChanged: (val) => value = val,
         inputFormatters: FilteringText.decimal,
-        decoration: suffix == null ? null : InputDecoration(suffixText: suffix),
+        decoration: const InputDecoration(suffixText: 's'),
       ),
       actions: [
         TextButton(
@@ -563,43 +272,3 @@ void _showDecimalDialog(
     ),
   );
 }
-
-void _showBufferSizeDialog(BuildContext context, VoidCallback setState) =>
-    _showDecimalDialog(
-      context,
-      setState,
-      key: SettingBoxKey.bufferSize,
-      defVal: Pref.bufferSize,
-      title: '缓冲大小',
-      suffix: 'MB',
-    );
-
-void _showBufferSecDialog(BuildContext context, VoidCallback setState) =>
-    _showDecimalDialog(
-      context,
-      setState,
-      key: SettingBoxKey.bufferSec,
-      defVal: Pref.bufferSec,
-      title: '缓冲时长',
-      suffix: 's',
-    );
-
-void _showLiveBufferSizeDialog(BuildContext context, VoidCallback setState) =>
-    _showDecimalDialog(
-      context,
-      setState,
-      key: SettingBoxKey.liveBufferSize,
-      defVal: Pref.liveBufferSize,
-      title: '直播缓冲大小',
-      suffix: 'MB',
-    );
-
-void _showLiveBufferSecDialog(BuildContext context, VoidCallback setState) =>
-    _showDecimalDialog(
-      context,
-      setState,
-      key: SettingBoxKey.liveBufferSec,
-      defVal: Pref.liveBufferSec,
-      title: '直播缓冲时长',
-      suffix: 's',
-    );

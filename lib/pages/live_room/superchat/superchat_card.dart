@@ -11,7 +11,6 @@ import 'package:PiliPlus/utils/extension/iterable_ext.dart';
 import 'package:PiliPlus/utils/extension/selectable_region_ext.dart';
 import 'package:PiliPlus/utils/image_utils.dart';
 import 'package:PiliPlus/utils/page_utils.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/screenshot.dart';
 import 'package:PiliPlus/utils/utils.dart';
 import 'package:cached_network_image_ce/cached_network_image.dart';
@@ -265,7 +264,6 @@ Widget _build({
     void showMenu_(TapUpDetails e) => showMenu(e.globalPosition, item);
     top = GestureDetector(
       onTapUp: showMenu_,
-      onSecondaryTapUp: PlatformUtils.isDesktop ? showMenu_ : null,
       child: top,
     );
     msg = TextSelectionTheme(

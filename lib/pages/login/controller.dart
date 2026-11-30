@@ -8,12 +8,10 @@ import 'package:PiliPlus/http/init.dart';
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/http/login.dart';
 import 'package:PiliPlus/models/common/account_type.dart';
-import 'package:PiliPlus/models/login/captcha_config.dart';
 import 'package:PiliPlus/models/login/model.dart';
 import 'package:PiliPlus/pages/login/geetest/geetest_webview_dialog.dart';
 import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/accounts/account.dart';
-import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/theme_utils.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
@@ -123,9 +121,8 @@ class LoginPageController extends GetxController
   Future<void> getCaptcha(
     String geeGt,
     String geeChallenge,
-    VoidCallback onSuccess, {
-    bool canRefreshRegistration = false,
-  }) async {
+    VoidCallback onSuccess,
+  ) async {
     if (_isVerifyingCaptcha || isClosed) return;
     _isVerifyingCaptcha = true;
     var succeeded = false;
@@ -134,36 +131,8 @@ class LoginPageController extends GetxController
         ..validate = null
         ..seccode = null
         ..geetest = null;
-      LoginCaptcha session = (
-        gt: geeGt,
-        challenge: geeChallenge,
-        token: captchaData.token,
-      );
-      if (Platform.isIOS && canRefreshRegistration) {
-        // Only SMS verification supports a new registration from preCapture.
-        final resolved = await resolveLoginCaptcha(
-          session,
-          isUnavailable: LoginHttp.isGeetestConfigUnavailable,
-          refresh: () async {
-            if (isClosed) return null;
-            final res = await LoginHttp.preCapture();
-            return res['status'] == true
-                ? parseLoginCaptcha(res['data'])
-                : null;
-          },
-        );
-        if (isClosed) return;
-        if (resolved == null) {
-          SmartDialog.showToast('验证码服务暂时不可用，请稍后重试或使用扫码登录');
-          return;
-        }
-        session = resolved;
-      }
-
-      final res = await GeetestWebviewDialog.geetest(
-        session.gt,
-        session.challenge,
-      );
+      final token = captchaData.token;
+      final res = await GeetestWebviewDialog.geetest(geeGt, geeChallenge);
       if (res == null || isClosed) return;
       final validate = res['geetest_validate'];
       final seccode = res['geetest_seccode'];
@@ -178,10 +147,10 @@ class LoginPageController extends GetxController
         return;
       }
       captchaData
-        ..token = session.token
+        ..token = token
         ..validate = validate
         ..seccode = seccode
-        ..geetest = GeetestData(challenge: challenge, gt: session.gt);
+        ..geetest = GeetestData(challenge: challenge, gt: geeGt);
       succeeded = true;
       SmartDialog.showToast('验证成功');
     } catch (_) {
@@ -395,7 +364,6 @@ class LoginPageController extends GetxController
                       captchaKey =
                           safeCenterSendSmsCodeRes['data']['captcha_key'];
                     },
-                    canRefreshRegistration: true,
                   );
                 },
               ),
@@ -652,12 +620,7 @@ class LoginPageController extends GetxController
             return;
           }
 
-          getCaptcha(
-            geeGt!,
-            geeChallenge!,
-            sendSmsCode,
-            canRefreshRegistration: true,
-          );
+          getCaptcha(geeGt!, geeChallenge!, sendSmsCode);
           break;
         default:
           SmartDialog.showToast(res['msg']);
@@ -779,13 +742,11 @@ class LoginPageController extends GetxController
                                   value: entry.key,
                                   title: entry.value,
                                   mainAxisSize: .max,
-                                  padding: PlatformUtils.isDesktop
-                                      ? const .only(left: 12)
-                                      : const .only(
-                                          left: 12,
-                                          top: 2,
-                                          bottom: 2,
-                                        ),
+                                  padding: const .only(
+                                    left: 12,
+                                    top: 2,
+                                    bottom: 2,
+                                  ),
                                 ),
                               )
                               .toList(),
